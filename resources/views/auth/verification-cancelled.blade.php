@@ -1,16 +1,12 @@
-<x-guest-layout>
-    <section
-        class="relative flex max-h-[90dvh] w-full max-w-120 flex-col items-center gap-large overflow-auto rounded-regular bg-bg-secondary p-large shadow-md"
-    >
-        <x-theme class="fixed top-large right-large"></x-theme>
+<x-auth-card>
+    <p class="text-center font-medium {{ $generalTextClass ?? '' }}">Verificação cancelada</p>
 
-        <a href="/">
-            <x-application-logo class="h-32 w-full fill-current" />
-        </a>
+    <p class="text-center text-sm text-secondary">{{ $message }}</p>
 
-        <p class="text-center font-medium {{ $generalTextClass ?? '' }}">Verificação cancelada</p>
-        <p class="text-center text-sm">{{ $message }}</p>
-
-        <a href="/" class="text-sm underline">Ir para o início</a>
-    </section>
-</x-guest-layout>
+    <div class="flex w-full flex-col gap-regular *:flex-1">
+        <x-form-link href="/">
+            <x-lucide-house />
+            Ir para o início
+        </x-form-link>
+    </div>
+</x-auth-card>

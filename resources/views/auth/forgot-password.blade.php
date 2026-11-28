@@ -1,31 +1,43 @@
-<x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600">
-        {{ __('auth.forgot_password.description') }}
-    </div>
+<x-auth-card>
+    <p class="text-center text-sm text-secondary">
+        {{
+            __(
+                'auth.forgot_password.description',
+            )
+        }}
+    </p>
 
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
-
-    <form method="POST" action="{{ route('password.email') }}">
+    <form
+        method="POST"
+        action="{{ route('password.email') }}"
+        class="flex w-full flex-col gap-large"
+    >
         @csrf
 
-        <!-- Email Address -->
         <div>
-            <x-input-label for="email" :value="__('auth.forgot_password.label.email')"/>
+            <x-input-label for="email" :value="__('auth.forgot_password.label.email')" />
             <x-text-input
                 id="email"
-                class="mt-1 block w-full"
                 type="email"
                 name="email"
                 :value="old('email')"
+                :placeholder="__('auth.placeholder.email')"
                 required
                 autofocus
-            />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+                autocomplete="username"
+            >
+                <x-slot name="icon">
+                    <x-lucide-mail class="shrink-0" />
+                </x-slot>
+            </x-text-input>
+            <x-input-error :messages="$errors->get('email')" />
         </div>
 
-        <div class="mt-4 flex items-center justify-end">
-            <x-primary-button> {{ __('auth.forgot_password.submit') }} </x-primary-button>
+        <div class="w-full *:w-full">
+            <x-accent-button>
+                <x-lucide-send />
+                {{ __('auth.forgot_password.submit') }}
+            </x-accent-button>
         </div>
     </form>
-</x-guest-layout>
+</x-auth-card>

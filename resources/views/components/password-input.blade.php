@@ -1,4 +1,3 @@
-{{-- resources/views/components/password-input.blade.php --}}
 <div x-data="{ visible: false }" class="flex items-center gap-regular">
     <x-text-input
         type="password"

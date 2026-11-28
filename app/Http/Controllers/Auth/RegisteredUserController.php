@@ -14,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -32,25 +33,32 @@ class RegisteredUserController extends Controller
         EmailVerificationService $verifications,
         UserIdentifierService $identifierService,
     ): RedirectResponse {
-        // Monta o e-mail completo a partir do prefixo digitado
+        // O campo é o e-mail completo (como no login). Só normaliza: o domínio é
+        // validado abaixo, não concatenado.
         $request->merge([
-            'email' => strtolower(trim((string) $request->input('email_prefix'))).'@cps.sp.gov.br',
+            'email' => Str::lower(trim((string) $request->input('email'))),
         ]);
 
         $validated = $request->validate([
-            'email_prefix' => ['required', 'string', 'max:200'],
             'email' => [
                 'required',
                 'string',
                 'lowercase',
                 'email',
                 'max:255',
-                'unique:'.User::class,
+                'unique:' . User::class,
                 function ($attribute, $value, $fail) use ($request) {
                     $role = Role::tryFrom((string) $request->input('role'));
 
-                    if (! $role || ! EmailDomainValidator::isValid($value, $role)) {
-                        $fail('O domínio do email não corresponde ao tipo de usuário selecionado.');
+                    // Sem cargo válido, o erro já é reportado no campo "role".
+                    if (!$role) {
+                        return;
+                    }
+
+                    if (!EmailDomainValidator::isValid($value, $role)) {
+                        $fail(
+                            'O domínio do e-mail não corresponde ao tipo de usuário selecionado.',
+                        );
                     }
                 },
             ],
@@ -83,7 +91,7 @@ class RegisteredUserController extends Controller
                 ->etecs()
                 ->sync(
                     collect($validated['etecs'] ?? [])->mapWithKeys(
-                        fn ($etecId) => [$etecId => ['role' => $role->value]],
+                        fn($etecId) => [$etecId => ['role' => $role->value]],
                     ),
                 );
 

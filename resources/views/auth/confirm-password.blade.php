@@ -1,29 +1,30 @@
-<x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600">
-        {{ __('auth.confirm_password.description') }}
-    </div>
+<x-auth-card>
+    <p class="text-center text-sm text-secondary">
+        {{
+            __(
+                'auth.confirm_password.description',
+            )
+        }}
+    </p>
 
-    <form method="POST" action="{{ route('password.confirm') }}">
+    <form
+        method="POST"
+        action="{{ route('password.confirm') }}"
+        class="flex w-full flex-col gap-large"
+    >
         @csrf
 
-        <!-- Password -->
         <div>
             <x-input-label for="password" :value="__('auth.confirm_password.label.password')" />
-
-            <x-text-input
-                id="password"
-                class="mt-1 block w-full"
-                type="password"
-                name="password"
-                required
-                autocomplete="current-password"
-            />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+            <x-password-input required autofocus />
+            <x-input-error :messages="$errors->get('password')" />
         </div>
 
-        <div class="mt-4 flex justify-end">
-            <x-primary-button> {{ __('auth.confirm_password.submit') }} </x-primary-button>
+        <div class="w-full *:w-full">
+            <x-accent-button>
+                <x-lucide-check />
+                {{ __('auth.confirm_password.submit') }}
+            </x-accent-button>
         </div>
     </form>
-</x-guest-layout>
+</x-auth-card>

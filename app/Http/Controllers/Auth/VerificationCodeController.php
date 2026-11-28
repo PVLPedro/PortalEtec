@@ -14,15 +14,18 @@ class VerificationCodeController extends Controller
     private const PAGES = [
         'register' => [
             'title' => 'Confirme seu e-mail',
-            'intro' => 'Enviamos um código de 6 dígitos para :email. Digite-o abaixo para liberar sua conta.',
+            'intro' =>
+                'Digite abaixo o código de 6 dígitos para liberar sua conta. Código enviado para o email:',
             'none' => 'Para liberar sua conta, enviaremos um código de 6 dígitos para :email.',
             'confirm' => 'verification.verify',
             'send' => 'verification.send',
         ],
         'new_device' => [
             'title' => 'Confirme este dispositivo',
-            'intro' => 'Detectamos um acesso à sua conta a partir de um dispositivo novo. Enviamos um código de 6 dígitos para :email.',
-            'none' => 'Detectamos um acesso a partir de um dispositivo novo. Enviaremos um código de 6 dígitos para :email.',
+            'intro' =>
+                'Detectamos um acesso à sua conta a partir de um dispositivo novo. Enviamos um código de 6 dígitos para :email.',
+            'none' =>
+                'Detectamos um acesso a partir de um dispositivo novo. Enviaremos um código de 6 dígitos para :email.',
             'confirm' => 'device.confirm',
             'send' => 'device.send',
         ],
@@ -48,8 +51,13 @@ class VerificationCodeController extends Controller
         return view('auth.verify-code', [
             'title' => $page['title'],
             'intro' => str_replace(':email', $email, $page['intro']),
+            'email' => $email,
             'introNone' => str_replace(':email', $email, $page['none']),
-            'state' => ! $verification ? 'none' : ($verification->cancelled_at ? 'cancelled' : 'active'),
+            'state' => !$verification
+                ? 'none'
+                : ($verification->cancelled_at
+                    ? 'cancelled'
+                    : 'active'),
             'secondsLeft' => $this->verifications->secondsUntilResend($verification),
             'confirmRoute' => $page['confirm'],
             'sendRoute' => $page['send'],
@@ -64,7 +72,8 @@ class VerificationCodeController extends Controller
 
         $this->verifications->sendOrResend($user, $user->email, $purpose);
 
-        return redirect()->route($purpose === 'register' ? 'verification.notice' : 'device.verify')
+        return redirect()
+            ->route($purpose === 'register' ? 'verification.notice' : 'device.verify')
             ->with('status', 'Código enviado. Confira sua caixa de entrada.');
     }
 
@@ -102,7 +111,7 @@ class VerificationCodeController extends Controller
             return $user->email_verified_at !== null;
         }
 
-        return ! $this->devices->required($user) ||
+        return !$this->devices->required($user) ||
             $request->session()->get('device_verified') === true;
     }
 }
