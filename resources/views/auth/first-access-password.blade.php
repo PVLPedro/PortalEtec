@@ -9,21 +9,14 @@
     </div>
 
     @auth
-        <div
-            class="flex w-full flex-col gap-small rounded-small border border-border bg-bg-primary p-small"
-        >
-            <p class="text-sm font-medium">Seu identificador no Portal Etec</p>
-            <p class="flex flex-wrap items-center gap-1.5 font-mono">
-                <span>{{ Auth::user()->name }}</span>
-                @if (Auth::user()->formattedIdentifier)
-                    <span
-                        class="rounded bg-bg-secondary px-1.5 py-0.5 text-xs text-secondary"
-                        >{{ Auth::user()->formattedIdentifier }}</span
-                    >
-                @endif
-            </p>
-            <p class="text-xs text-secondary">Nome e identificador gerados automaticamente a partir do e-mail confirmado.</p>
-        </div>
+        <x-form-info>
+            <x-slot name="primary">Seu identificador no Portal Etec:</x-slot>
+            {{ Auth::user()->name }}
+            @if (Auth::user()->formattedIdentifier)
+                {{ Auth::user()->formattedIdentifier }}
+            @endif            
+        </x-form-info>
+        <x-secondary-text>Nome e identificador gerados automaticamente a partir do e-mail confirmado.</x-secondary-text>
     @endauth
 
     <form

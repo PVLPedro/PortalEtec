@@ -3,7 +3,7 @@
 
     <div class="flex w-full flex-col gap-regular *:flex-1">
         <x-form-text>
-            Etapa 1 de 2: cadastre o seu e-mail institucional
+            Etapa 1 de 2: Cadastre o seu e-mail institucional {{ Auth::user()->etecs->first()?->pivot->rm }}
             <x-lucide-mail />
         </x-form-text>
     </div>

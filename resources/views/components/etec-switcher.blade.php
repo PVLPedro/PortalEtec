@@ -2,22 +2,15 @@
     $user = auth()->user();
 @endphp
 
-@if ($user->etecs->count() > 1 &&
-    in_array(request()->route()->getName(), [
-        'dashboard',
-        'school-classes.index',
-        'users.index'
-    ]))
-    <div class="w-80 *:text-nowrap">
-        <select id="etec_switcher">
-            @foreach ($user->etecs as $etec)
-                <option value="{{ $etec->id }}" @selected ($etec->id === $user->activeEtec()->id)>
-                    {{ $etec->name }} ({{ $etec->code }})
-                </option>
-            @endforeach
-        </select>
-    </div>
-@endif
+<div class="w-80 *:text-nowrap">
+    <select id="etec_switcher">
+        @foreach ($user->etecs as $etec)
+            <option value="{{ $etec->id }}" @selected ($etec->id === $user->activeEtec()->id)>
+                {{ $etec->name }} ({{ $etec->code }})
+            </option>
+        @endforeach
+    </select>
+</div>
 
 @push ('scripts')
     <script>

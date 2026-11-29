@@ -41,6 +41,7 @@ class FirstAccessController extends Controller
             return view('auth.verify-code', [
                 'title' => 'Confirme seu e-mail',
                 'step' => 'Primeiro acesso: etapa 1 de 2',
+                'email' => $verification->email,
                 'intro' => "Enviamos um código de 6 dígitos para {$verification->email}. Digite-o abaixo para continuar.",
                 'introNone' => '',
                 'state' => 'active',

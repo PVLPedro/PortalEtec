@@ -13,7 +13,7 @@ class VerificationCodeController extends Controller
 {
     private const PAGES = [
         'register' => [
-            'title' => 'Confirme seu e-mail',
+            'title' => 'Confirme seu email',
             'intro' =>
                 'Digite abaixo o código de 6 dígitos para liberar sua conta. Código enviado para o email:',
             'none' => 'Para liberar sua conta, enviaremos um código de 6 dígitos para :email.',
