@@ -1,16 +1,14 @@
 @props (['displayType' => 'default', 'primary' => null, 'secondary' => null])
 
 @if ($displayType == 'default')
-
     <div
         class="flex w-full items-center gap-regular rounded-small border-2 border-border bg-bg-primary p-regular"
     >
-        <span class="text-sm font-semibold"> {{ $primary }} </span>
+        <span class="text-sm font-semibold text-text"> {{ $primary }} </span>
         <x-secondary-text> {{ $slot }} </x-secondary-text>
     </div>
 
 @elseif ($displayType == 'email')
-
     <button
         type="button"
         x-on:click="complete()"
@@ -25,7 +23,4 @@
 
 @elseif ($displayType == 'id')
 
-
-
 @endif
-

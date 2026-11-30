@@ -1,8 +1,8 @@
 <x-auth-card>
-    <p class="text-center font-medium {{ $generalTextClass ?? '' }}">{{ $title }}</p>
+    <x-form-title class="{{ $generalTextClass ?? ''  }}">{{ $title }}</x-form-title>
 
     @if ($step)
-        <div class="flex w-full flex-col gap-regular *:flex-1">
+        <div class="w-full space-y-small *:w-full">
             <x-form-text>
                 {{ $step }}
                 <x-lucide-shield-check />
@@ -12,32 +12,41 @@
 
     @if ($state === 'active')
         <x-secondary-text class="text-center">{{ $intro }}</x-secondary-text>
-        <div
-            class="flex w-full items-center gap-regular rounded-small border-2 border-border bg-bg-primary p-regular"
-        >
-            <span class="text-sm font-semibold">Email:</span>
-            <x-secondary-text> {{ $email }} </x-secondary-text>
-        </div>
+
+        @if ($changeRoute)
+            <form method="POST" action="{{ route($changeRoute) }}" class="w-full *:w-full">
+                @csrf
+
+                <x-form-link> Usar outro e-mail </x-form-link>
+            </form>
+        @endif
+
+        <x-form-info>
+            <x-slot name="primary">
+                Email:
+            </x-slot>
+            {{ $email }}
+        </x-form-info>
 
         <form
             method="POST"
             action="{{ route($confirmRoute) }}"
-            class="flex w-full flex-col gap-large"
+            class="w-full space-y-large *:w-full"
         >
             @csrf
 
-            <div>
-                <x-input-label for="code" value="Código de 6 dígitos" />
+            <div class="space-y-small">
+                <x-form-title class="{{ $generalTextClass ?? ''  }}">
+                    Código de 6 dígitos
+                </x-form-title>
                 <x-code-input :invalid="$errors->has('code')" required autofocus />
                 <x-input-error :messages="$errors->get('code')" />
             </div>
 
-            <div class="w-full *:w-full">
-                <x-accent-button>
-                    <x-lucide-check />
-                    Confirmar
-                </x-accent-button>
-            </div>
+            <x-accent-button>
+                <x-lucide-check />
+                Confirmar
+            </x-accent-button>
         </form>
 
         <form
@@ -53,53 +62,45 @@
         >
             @csrf
 
-            <x-primary-button
+            <x-form-link
                 x-bind:disabled="left > 0"
-                class="disabled:cursor-not-allowed disabled:opacity-60"
+                class="border-2 border-border bg-bg-primary text-text hover:bg-bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
             >
                 <x-lucide-refresh-cw />
                 <span x-show="left > 0" x-text="'Reenviar código em ' + left + 's'"></span>
                 <span x-show="left <= 0">Reenviar código</span>
-            </x-primary-button>
+            </x-form-link>
         </form>
     @elseif ($state === 'none')
-        <p class="text-center text-sm text-secondary">{{ $introNone }}</p>
+        <x-secondary-text class="text-center"> {{ $introNone }} </x-secondary-text>
 
-        <form method="POST" action="{{ route($sendRoute) }}" class="flex w-full flex-col gap-large">
+        <form method="POST" action="{{ route($sendRoute) }}" class="w-full *:w-full">
             @csrf
 
             <x-input-error :messages="$errors->get('code')" />
 
             <div class="w-full *:w-full">
-                <x-accent-button>
+                <x-form-link>
                     <x-lucide-send />
                     Enviar código
-                </x-accent-button>
+                </x-form-link>
             </div>
         </form>
     @else
-        <p class="text-center text-sm text-secondary">Esta tentativa foi cancelada pelo titular do e-mail. Saia e faça login novamente para receber um novo código.</p>
+        <x-secondary-text class="text-center">
+            Esta tentativa foi cancelada pelo titular do e-mail. Saia e faça login novamente para
+            receber um novo código.
+        </x-secondary-text>
     @endif
 
-    <div class="flex w-full flex-col gap-regular">
-        @if ($changeRoute)
-            <form method="POST" action="{{ route($changeRoute) }}" class="w-full *:w-full">
-                @csrf
+    <form method="POST" action="{{ route('logout') }}" class="w-full *:w-full">
+        @csrf
 
-                <x-primary-button>
-                    <x-lucide-mail />
-                    Usar outro e-mail
-                </x-primary-button>
-            </form>
-        @endif
-
-        <form method="POST" action="{{ route('logout') }}" class="w-full *:w-full">
-            @csrf
-
-            <x-primary-button>
-                <x-lucide-log-out />
-                Sair
-            </x-primary-button>
-        </form>
-    </div>
+        <x-primary-button
+            class="border-2 border-border bg-bg-primary text-text hover:bg-bg-primary-hover"
+        >
+            <x-lucide-log-out />
+            Sair
+        </x-primary-button>
+    </form>
 </x-auth-card>

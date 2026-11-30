@@ -3,13 +3,26 @@
 
     <div class="flex w-full flex-col gap-regular *:flex-1">
         <x-form-text>
-            Etapa 1 de 2: Cadastre o seu e-mail institucional {{ Auth::user()->etecs->first()?->pivot->rm }}
+            Etapa 1 de 2: Cadastre o seu e-mail institucional
             <x-lucide-mail />
         </x-form-text>
     </div>
 
+    <x-form-info>
+        <x-slot name="primary">
+            Seu RM:
+        </x-slot>
+        {{
+            Auth::user()->etecs->first()?->pivot
+                ->rm
+        }}
+    </x-form-info>
+
     @if ($cancelled)
-        <p class="text-center text-sm text-secondary">A confirmação do e-mail anterior foi cancelada. Informe o e-mail novamente.</p>
+        <x-form-text>
+            <x-lucide-exclamation />
+            A confirmação do e-mail anterior foi cancelada. Informe o e-mail novamente.
+        </x-form-text>
     @endif
 
     <form
@@ -19,41 +32,7 @@
     >
         @csrf
 
-        <div x-data="{ email: @js(old('email', '')) }">
-            <x-input-label for="email" value="E-mail institucional" />
-            <x-text-input
-                id="email"
-                type="email"
-                name="email"
-                x-model="email"
-                placeholder="seunome@aluno.cps.sp.gov.br"
-                required
-                autofocus
-                autocomplete="email"
-            >
-                <x-slot name="icon">
-                    <x-lucide-mail class="shrink-0" />
-                </x-slot>
-            </x-text-input>
-            <p class="mt-small text-xs text-secondary">
-                Nome gerado:
-                <span
-                    class="font-mono"
-                    x-text="
-                        email
-                            ? email
-                                  .trim()
-                                  .split('@')[0]
-                                  .normalize('NFD')
-                                  .replace(/[\u0300-\u036f]/g, '')
-                                  .toUpperCase()
-                            : '—'
-                    "
-                ></span>
-            </p>
-            <p class="mt-small text-xs text-secondary">Após confirmar o e-mail, seu nome e identificador são gerados automaticamente. Não é preciso informá-los aqui.</p>
-            <x-input-error :messages="$errors->get('email')" />
-        </div>
+        <x-email-input domain="student" />
 
         <div class="w-full *:w-full">
             <x-accent-button>
@@ -66,7 +45,9 @@
     <form method="POST" action="{{ route('logout') }}" class="w-full *:w-full">
         @csrf
 
-        <x-primary-button>
+        <x-primary-button
+            class="border-2 border-border bg-bg-primary text-text hover:bg-bg-primary-hover"
+        >
             <x-lucide-log-out />
             Sair
         </x-primary-button>

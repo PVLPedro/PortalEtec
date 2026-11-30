@@ -247,6 +247,15 @@
     --color-gray-disabled: hsl(270, 60%, 80%);
 }
 
+:focus {
+    outline-color: var(--color-accent);
+    outline-offset: 4px;
+}
+
+svg {
+    flex-shrink: 0;
+}
+
 * {
     font-family: 'Poppins', sans-serif !important;
 }

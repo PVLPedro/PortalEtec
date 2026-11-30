@@ -3,20 +3,24 @@
 
     <div class="flex w-full flex-col gap-regular *:flex-1">
         <x-form-text>
-            Etapa 2 de 2: defina a sua nova senha
+            Etapa 2 de 2: Defina a sua nova senha
             <x-lucide-key />
         </x-form-text>
     </div>
 
     @auth
         <x-form-info>
-            <x-slot name="primary">Seu identificador no Portal Etec:</x-slot>
+            <x-slot name="primary">
+                Seu identificador no Portal Etec:
+            </x-slot>
             {{ Auth::user()->name }}
             @if (Auth::user()->formattedIdentifier)
                 {{ Auth::user()->formattedIdentifier }}
-            @endif            
+            @endif
         </x-form-info>
-        <x-secondary-text>Nome e identificador gerados automaticamente a partir do e-mail confirmado.</x-secondary-text>
+        <x-secondary-text class="text-center">
+            Nome e identificador são gerados automaticamente a partir do email confirmado.
+        </x-secondary-text>
     @endauth
 
     <form
@@ -59,7 +63,9 @@
     <form method="POST" action="{{ route('logout') }}" class="w-full *:w-full">
         @csrf
 
-        <x-primary-button>
+        <x-primary-button
+            class="border-2 border-border bg-bg-primary text-text hover:bg-bg-primary-hover"
+        >
             <x-lucide-log-out />
             Sair
         </x-primary-button>
