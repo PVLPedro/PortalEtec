@@ -1,96 +1,154 @@
 @php
-    $activityBlocks = [
-        [
-            'title' => 'Atividades',
-            'items' => $classContent['activities'],
-            'empty' => 'Nenhuma atividade com data de entrega.',
-        ],
-        [
-            'title' => 'Materiais de apoio',
-            'items' => $classContent['materials'],
-            'empty' => 'Nenhum material de apoio publicado.',
-        ],
-    ];
+    $activityItems = collect($classContent['activities'])->concat($classContent['materials'])->values();
+    $manageIds = $classContent['manageActivityIds'];
+
+    $create =
+        count($manageIds) > 0
+            ? [
+                'href' => route('class.activities.create', $schoolClass),
+                'label' => 'Nova Atividade ou Material',
+                'icon' => 'file-plus',
+            ]
+            : null;
+
+    $search = $activityItems->map(
+        fn($item) => implode(' ', [
+            $item->title,
+            $item->schoolClassDiscipline->discipline->name,
+            $item->author?->name,
+            $item->side?->name,
+        ]),
+    );
 @endphp
 
-<div x-show="section == 'activitiesSection'" x-cloak class="flex flex-col gap-regular">
-    <div class="flex flex-wrap items-center justify-between gap-regular">
-        <h3 class="text-lg font-semibold">Atividades e materiais</h3>
+<x-class-content.section id="activitiesSection" :items="$search">
+    <x-class-content.toolbar
+        title="Atividades da Turma"
+        icon="file-search-corner"
+        search-id="activity-search"
+        placeholder="Pesquisar Atividade (Título, Disciplina ou Autor)"
+        :create="$create"
+    >
+        <form method="GET" action="{{ route('school-class.show', $schoolClass) }}">
+            <input type="hidden" name="secao" value="atividades" />
+            <select
+                name="disciplina"
+                onchange="this.form.submit()"
+                class="rounded-small border border-border bg-bg-secondary p-small text-base text-text"
+            >
+                <option value="">Todas as disciplinas</option>
+                @foreach ($classContent['classDisciplines'] as $item)
+                    <option
+                        value="{{ $item->id }}"
+                        @selected ($classContent['selectedDiscipline'] === $item->id)
+                    >
+                        {{ $item->discipline->name }}
+                    </option>
+                @endforeach
+            </select>
+        </form>
+    </x-class-content.toolbar>
 
-        <div class="flex items-center gap-regular">
-            <form method="GET" action="{{ route('school-class.show', $schoolClass) }}">
-                <input type="hidden" name="secao" value="atividades" />
-                <select
-                    name="disciplina"
-                    onchange="this.form.submit()"
-                    class="rounded-small border border-border bg-bg-primary p-small text-sm text-text"
-                >
-                    <option value="">Todas as disciplinas</option>
-                    @foreach ($classContent['classDisciplines'] as $item)
-                        <option
-                            value="{{ $item->id }}"
-                            @selected ($classContent['selectedDiscipline'] === $item->id)
-                        >
-                            {{ $item->discipline->name }}
-                        </option>
-                    @endforeach
-                </select>
-            </form>
+    <x-class-content.pagination
+        label="Atividades e Materiais"
+        empty-text="Nenhuma atividade ou material"
+    />
 
-            @if (count($classContent['manageActivityIds']) > 0)
-                <a
-                    href="{{ route('class.activities.create', $schoolClass) }}"
-                    class="rounded-small bg-accent px-regular py-small text-sm font-semibold text-white hover:bg-accent-hover"
-                >
-                    + Nova atividade ou material
-                </a>
-            @endif
-        </div>
-    </div>
+    <x-class-content.list
+        columns="grid-cols-[auto_1fr_auto_auto_auto_auto]"
+        :headers="['', 'Atividade', 'Entrega', 'Tipo', '', '']"
+        empty="Nenhuma atividade ou material publicado ainda."
+        no-results="Nenhuma atividade ou material encontrado com os termos pesquisados."
+        :create="$create"
+    >
+        @foreach ($activityItems as $item)
+            @php
+                $discipline = $item->schoolClassDiscipline;
+                $isMaterial = $item->isMaterial();
+            @endphp
 
-    @foreach ($activityBlocks as $block)
-        <div class="flex flex-col gap-small">
-            <h4 class="font-semibold">{{ $block['title'] }}</h4>
+            <x-class-content.list-row :index="$loop->index">
+                <x-class-content.icon-box
+                    :icon="$discipline->discipline->icon?->code ?? $schoolClass->icon->code"
+                    :color="$discipline->color->code"
+                />
 
-            @forelse ($block['items'] as $item)
-                <div class="flex flex-col gap-small rounded-small border border-border p-regular">
-                    <div class="flex flex-col">
-                        <a
-                            href="{{ route('class.activities.show', [$schoolClass, $item]) }}"
-                            class="font-semibold underline"
-                        >
-                            {{ $item->title }}
-                        </a>
-                        <span class="text-xs">
-                            {{ $item->schoolClassDiscipline->discipline->name }}
-                            @if ($item->side)
-                                &middot; {{ $item->side->name }}
-                            @endif
-                            @if ($item->deadline)
-                                &middot; entrega até {{ $item->deadline->format('d/m/Y H:i') }}
-                            @endif
-                            &middot; {{ $item->files->count() }} arquivo(s)
-                        </span>
-                    </div>
+                <x-class-content.cell :href="route('class.activities.show', [$schoolClass, $item])">
+                    {{ $item->title }}
+                    <x-slot name="secondary">
+                        {{ $discipline->discipline->name }}
+                    </x-slot>
+                </x-class-content.cell>
 
-                    @if (in_array($item->school_class_discipline_id, $classContent['manageActivityIds'], true))
-                        <div class="flex flex-wrap items-start gap-regular">
-                            <a
-                                href="{{ route('class.activities.edit', [$schoolClass, $item]) }}"
-                                class="text-sm underline"
-                            >
-                                Editar
-                            </a>
-                            @include ('class-content.partials.delete-form', [
-                                'action' => route('class.activities.destroy', [$schoolClass, $item]),
-                                'label' => 'Excluir',
-                            ])
-                        </div>
+                <x-class-content.cell>
+                    @if ($item->deadline)
+                        {{ $item->deadline->format('d/m/Y') }}
+                        <x-slot name="secondary">
+                            {{ $item->deadline->format('H\hi') }}
+                        </x-slot>
+                    @else
+                        Sem data
                     @endif
+                </x-class-content.cell>
+
+                <div class="flex items-center p-regular">
+                    <x-tag class="text-sm">{{
+                        $isMaterial
+                            ? 'Material'
+                            : 'Atividade'
+                    }}</x-tag>
                 </div>
-            @empty
-                <p class="text-sm">{{ $block['empty'] }}</p>
-            @endforelse
-        </div>
-    @endforeach
-</div>
+
+                <x-slot name="actions">
+                    <x-class-content.row-actions
+                        :can="in_array($item->school_class_discipline_id, $manageIds, true)"
+                        :edit="route('class.activities.edit', [$schoolClass, $item])"
+                        :destroy="route('class.activities.destroy', [$schoolClass, $item])"
+                        :name="($isMaterial ? 'o material ' : 'a atividade ') . $item->title"
+                        :label="$isMaterial ? 'Excluir material' : 'Excluir atividade'"
+                    />
+                </x-slot>
+
+                <x-slot name="expansion">
+                    <div class="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-regular">
+                        <x-class-content.detail label="Postada em" icon="clock">
+                            {{ $item->created_at->format('d/m/Y') }}
+                            <x-dot />
+                            {{ $item->created_at->format('H\hi') }}
+                        </x-class-content.detail>
+
+                        <x-class-content.detail label="Autor" icon="user">
+                            <x-class-content.person :user="$item->author" />
+                        </x-class-content.detail>
+
+                        <x-class-content.detail label="Arquivos" icon="link">
+                            {{
+                                trans_choice(
+                                    '{0} Sem arquivos|{1} :count arquivo|[2,*] :count arquivos',
+                                    $item->files->count(),
+                                )
+                            }}
+                        </x-class-content.detail>
+
+                        <x-class-content.detail label="Comentários" icon="message-square-text">
+                            {{
+                                $item->comments_enabled
+                                    ? trans_choice(
+                                        '{0} Sem comentários|{1} :count comentário|[2,*] :count comentários',
+                                        $item->comments->count(),
+                                    )
+                                    : 'Desabilitados'
+                            }}
+                        </x-class-content.detail>
+
+                        @if ($item->side)
+                            <x-class-content.detail label="Lado" icon="users">
+                                {{ $item->side->name }}
+                            </x-class-content.detail>
+                        @endif
+                    </div>
+                </x-slot>
+            </x-class-content.list-row>
+        @endforeach
+    </x-class-content.list>
+</x-class-content.section>

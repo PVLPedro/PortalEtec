@@ -62,7 +62,7 @@
     <div class="pointer-events-none flex justify-center gap-small" aria-hidden="true">
         <template x-for="i in length" :key="i">
             <div
-                class="relative flex h-14 max-w-14 min-w-0 flex-1 items-center justify-center rounded-small border-2 bg-bg-input text-xl font-semibold text-text shadow-md"
+                class="relative flex h-12 max-w-12 min-w-0 flex-1 items-center justify-center rounded-small border-2 bg-bg-input text-xl font-semibold text-text shadow-md"
                 :class="invalid
                     ? 'border-red-500'
                     : focused && i - 1 === active
