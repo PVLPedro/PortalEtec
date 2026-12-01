@@ -157,4 +157,28 @@
             </div>
         </div>
     </div>
+
+    @push ('scripts')
+        <script>
+            $(function () {
+                const classEl = document.getElementById('school_class_id');
+                if (classEl) {
+                    new Choices(classEl, {
+                        searchEnabled: true,
+                        itemSelectText: '',
+                        shouldSort: false,
+                    });
+                }
+
+                const sideEl = document.getElementById('side_id');
+                if (sideEl) {
+                    new Choices(sideEl, {
+                        searchEnabled: false,
+                        itemSelectText: '',
+                        shouldSort: false,
+                    });
+                }
+            });
+        </script>
+    @endpush
 </x-app-layout>

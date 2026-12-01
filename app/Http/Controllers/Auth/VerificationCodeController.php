@@ -41,7 +41,7 @@ class VerificationCodeController extends Controller
         $user = $request->user();
 
         if (($purpose === 'register' && $user->isStudent()) || $this->done($request, $purpose)) {
-            return redirect()->route('dashboard');
+            return redirect()->to($user->homeRoute());
         }
 
         $page = self::PAGES[$purpose];
@@ -100,7 +100,7 @@ class VerificationCodeController extends Controller
         $this->devices->trust($request, $user);
         $request->session()->put('device_verified', true);
 
-        return redirect()->route('dashboard');
+        return redirect()->to($user->homeRoute());
     }
 
     private function done(Request $request, string $purpose): bool

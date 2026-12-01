@@ -54,6 +54,29 @@
 
                 <x-input-error :messages="$errors->get('etecs')" />
             </div>
+
+            <div x-show="role === 'coordenador'" x-cloak>
+                <x-input-label for="coordinator_code" value="Código de autorização" />
+
+                <x-text-input
+                    id="coordinator_code"
+                    name="coordinator_code"
+                    type="text"
+                    maxlength="6"
+                    :value="old('coordinator_code')"
+                    placeholder="Ex: A1B2C3"
+                    autocomplete="off"
+                    class="font-mono uppercase tracking-widest"
+                    x-bind:required="role === 'coordenador'"
+                    x-bind:disabled="role !== 'coordenador'"
+                >
+                    <x-slot name="icon">
+                        <x-lucide-key-round class="shrink-0" />
+                    </x-slot>
+                </x-text-input>
+
+                <x-input-error :messages="$errors->get('coordinator_code')" />
+            </div>
         </div>
 
         <x-email-input domain="worker" />
@@ -78,7 +101,7 @@
 
     @push ('scripts')
         <script>
-            const WORKER_DOMAIN = @js ($workerDomain).toLowerCase();
+            const WORKER_DOMAIN = @js (__('auth.domain.worker')).toLowerCase();
 
             $(function () {
                 const roleSelect = document.getElementById('role');

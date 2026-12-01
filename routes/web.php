@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\CoordinatorAuthorizationCodeController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EtecContextController;
 use App\Http\Controllers\ProfileController;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     if (Auth::check()) {
-        return redirect()->route('dashboard');
+        return redirect()->to(Auth::user()->homeRoute());
     }
 
     return view('auth.select-role');
@@ -23,7 +24,9 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
         'etec-context.switch',
     );
 
-    Route::get('/visao-geral', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/visao-geral', [DashboardController::class, 'index'])
+        ->middleware('role:aluno')
+        ->name('dashboard');
 
     Route::get('/manter-sessao', fn () => response()->json(['token' => csrf_token()]))->name(
         'session.keep-alive',
@@ -108,6 +111,15 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
             UserManagementController::class,
             'addToClassMultiple',
         ])->name('users.add-to-classMultiple');
+
+        Route::get('/coordenadores/codigos', [
+            CoordinatorAuthorizationCodeController::class,
+            'index',
+        ])->name('coordinator-codes.index');
+        Route::post('/coordenadores/codigos', [
+            CoordinatorAuthorizationCodeController::class,
+            'store',
+        ])->name('coordinator-codes.store');
     });
 
     require __DIR__.'/class-content.php';

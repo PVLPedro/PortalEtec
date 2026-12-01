@@ -26,6 +26,8 @@ class SchoolClassDisciplineController extends Controller
 
     private const MAX_TEACHERS = 3;
 
+    public const string CUSTOM_COURSE_OPTION = '__custom_course__';
+
     public function index(SchoolClass $schoolClass): RedirectResponse
     {
         return redirect()->route('school-class.show', [$schoolClass, 'secao' => 'disciplinas']);
@@ -42,27 +44,71 @@ class SchoolClassDisciplineController extends Controller
     {
         $this->authorizeManage($request, $schoolClass);
 
+        $isCustomCourse = $request->input('discipline_id') === self::CUSTOM_COURSE_OPTION;
+
         $validated = $request->validate(
             [
                 'discipline_id' => [
                     'required',
-                    'exists:disciplines,id',
-                    Rule::unique('school_class_discipline', 'discipline_id')->where(
-                        'school_class_id',
-                        $schoolClass->id,
-                    ),
+                    $isCustomCourse
+                        ? Rule::in([self::CUSTOM_COURSE_OPTION])
+                        : Rule::exists('disciplines', 'id'),
+                    ...($isCustomCourse
+                        ? []
+                        : [
+                            Rule::unique('school_class_discipline', 'discipline_id')->where(
+                                'school_class_id',
+                                $schoolClass->id,
+                            ),
+                        ]),
+                ],
+                'custom_discipline_name' => [
+                    Rule::requiredIf($isCustomCourse),
+                    'nullable',
+                    'string',
+                    'max:255',
                 ],
                 'color_id' => ['nullable', 'exists:colors,id'],
                 ...$this->teacherRules($schoolClass),
             ],
-            ['discipline_id.unique' => 'Esta disciplina já foi adicionada à turma.'],
+            [
+                'discipline_id.unique' => 'Esta disciplina já foi adicionada à turma.',
+                'custom_discipline_name.required' => 'Informe o nome da disciplina de curso.',
+            ],
         );
 
-        $discipline = Discipline::findOrFail($validated['discipline_id']);
-        $colorId = $this->resolveColor($discipline, $validated['color_id'] ?? null);
         $teachers = $this->cleanTeachers($validated['teachers'] ?? []);
 
-        DB::transaction(function () use ($schoolClass, $discipline, $colorId, $teachers) {
+        DB::transaction(function () use (
+            $schoolClass,
+            $validated,
+            $isCustomCourse,
+            $teachers,
+        ) {
+            if ($isCustomCourse) {
+                $name = trim((string) $validated['custom_discipline_name']);
+                $discipline = Discipline::whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->first();
+
+                if (! $discipline) {
+                    $discipline = Discipline::create([
+                        'name' => $name,
+                        'course_id' => $schoolClass->course_id,
+                    ]);
+                } elseif (
+                    SchoolClassDiscipline::where('school_class_id', $schoolClass->id)
+                        ->where('discipline_id', $discipline->id)
+                        ->exists()
+                ) {
+                    throw ValidationException::withMessages([
+                        'custom_discipline_name' => 'Esta disciplina já foi adicionada à turma.',
+                    ]);
+                }
+            } else {
+                $discipline = Discipline::findOrFail($validated['discipline_id']);
+            }
+
+            $colorId = $this->resolveColor($discipline, $validated['color_id'] ?? null);
+
             SchoolClassDiscipline::create([
                 'school_class_id' => $schoolClass->id,
                 'discipline_id' => $discipline->id,
@@ -174,12 +220,11 @@ class SchoolClassDisciplineController extends Controller
             'courseDisciplineIds' => Discipline::whereNotNull('course_id')->pluck('id')->all(),
             'colors' => Color::orderBy('name')->get(),
             'availableTeachers' => $this->availableTeachers($schoolClass),
-            'sides' => ClassAccess::assignableSides(),
             'assigned' => $classDiscipline
                 ? $classDiscipline
                     ->teachers()
                     ->get()
-                    ->map(fn ($teacher) => ['id' => $teacher->id, 'side_id' => $teacher->side_id])
+                    ->map(fn ($teacher) => ['id' => $teacher->id])
                     ->values()
                     ->all()
                 : [],
@@ -204,10 +249,6 @@ class SchoolClassDisciplineController extends Controller
                 'distinct',
                 Rule::in($this->availableTeachers($schoolClass)->pluck('id')->all()),
             ],
-            'teachers.*.side_id' => [
-                'nullable',
-                Rule::in(ClassAccess::assignableSides()->pluck('id')->all()),
-            ],
         ];
     }
 
@@ -218,7 +259,6 @@ class SchoolClassDisciplineController extends Controller
             ->map(
                 fn ($row) => [
                     'id' => (int) $row['id'],
-                    'side_id' => ! empty($row['side_id']) ? (int) $row['side_id'] : null,
                 ],
             )
             ->values();
@@ -258,7 +298,7 @@ class SchoolClassDisciplineController extends Controller
                     'school_class_id' => $schoolClassId,
                     'teacher_id' => $teacher['id'],
                     'discipline_id' => $disciplineId,
-                    'side_id' => $teacher['side_id'],
+                    'side_id' => null,
                     'created_at' => $now,
                     'updated_at' => $now,
                 ],

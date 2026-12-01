@@ -38,11 +38,7 @@
                 >
                     @csrf
                     @method ('PATCH')
-                    <<<<<<< HEAD
                     <input type="hidden" name="side_id" value="{{ $side->id }}" />
-                    =======
-                    <input class="hidden" name="side_id" value="{{ $side->id }}" />
-                    >>>>>>> fix/branches
 
                     <button
                         type="submit"

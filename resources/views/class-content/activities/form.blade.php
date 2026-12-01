@@ -154,4 +154,28 @@
             </div>
         </form>
     </div>
+
+    @push ('scripts')
+        <script>
+            $(function () {
+                const disciplineEl = document.getElementById('school_class_discipline_id');
+                if (disciplineEl) {
+                    new Choices(disciplineEl, {
+                        searchEnabled: true,
+                        itemSelectText: '',
+                        shouldSort: false,
+                    });
+                }
+
+                const sideEl = document.getElementById('side_id');
+                if (sideEl) {
+                    new Choices(sideEl, {
+                        searchEnabled: false,
+                        itemSelectText: '',
+                        shouldSort: false,
+                    });
+                }
+            });
+        </script>
+    @endpush
 </x-app-layout>

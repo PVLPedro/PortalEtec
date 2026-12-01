@@ -1,6 +1,6 @@
 <header class="t-0 sticky z-10 col-span-2 flex items-center justify-between text-text">
     <figure class="relative h-18 px-regular">
-        <a href="{{ route('dashboard') }}">
+        <a href="{{ Auth::user()->homeRoute() }}">
             <x-application-logo class="h-full" />
         </a>
     </figure>

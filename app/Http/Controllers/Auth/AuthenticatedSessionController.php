@@ -31,7 +31,7 @@ class AuthenticatedSessionController extends Controller
 
         $devices->startSession($request, $request->user());
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        return redirect()->intended($request->user()->homeRoute());
     }
 
     /**

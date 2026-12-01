@@ -41,9 +41,6 @@
                 @forelse ($itemTeachers as $teacher)
                     <span>
                         {{ $teacher->name }}
-                        @if ($teacher->side_id)
-                            ({{ $classContent['sideNames'][$teacher->side_id] ?? '' }})
-                        @endif
                         @unless ($loop->last)
                             ,
                         @endunless

@@ -21,6 +21,7 @@
             <form method="GET" action="{{ route('school-class.show', $schoolClass) }}">
                 <input type="hidden" name="secao" value="atividades" />
                 <select
+                    id="activity-discipline-filter"
                     name="disciplina"
                     onchange="this.form.submit()"
                     class="rounded-small border border-border bg-bg-primary p-small text-sm text-text"

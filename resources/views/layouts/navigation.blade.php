@@ -28,12 +28,14 @@
     </button>
 
     <div class="flex w-full flex-col items-start gap-smaller">
-        <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-            <x-slot name="icon">
-                <x-lucide-layout-dashboard class="mr-0.5 shrink-0" />
-            </x-slot>
-            <span class="grow"> {{ __('layout.sidebar.overview') }} </span>
-        </x-nav-link>
+        @if (auth()->user()->isStudent())
+            <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
+                <x-slot name="icon">
+                    <x-lucide-layout-dashboard class="mr-0.5 shrink-0" />
+                </x-slot>
+                <span class="grow"> {{ __('layout.sidebar.overview') }} </span>
+            </x-nav-link>
+        @endif
 
         @if (auth()->user()->isStudent())
             <x-nav-link
@@ -91,6 +93,16 @@
                     <x-lucide-user-plus class="shrink-0"></x-lucide-user-plus>
                 </x-slot>
                 <span class="grow"> Cadastrar Alunos </span>
+            </x-nav-link>
+
+            <x-nav-link
+                :href="route('coordinator-codes.index')"
+                :active="request()->routeIs('coordinator-codes.*')"
+            >
+                <x-slot name="icon">
+                    <x-lucide-key-round class="shrink-0" />
+                </x-slot>
+                <span class="grow"> Códigos Coordenador </span>
             </x-nav-link>
         @endif
     </div>

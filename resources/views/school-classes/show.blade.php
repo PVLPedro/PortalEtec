@@ -134,7 +134,6 @@
                             </x-secondary-text>
                         </div>
                         <div>
-                            </select>
                             <x-input-label for="grade_id"> Série </x-input-label>
                             <select
                                 name="grade_id"
@@ -426,6 +425,7 @@
                             </div>
 
                             <select
+                                id="modal-grade-filter"
                                 x-model="modalGradeFilter"
                                 class="rounded-small border border-border bg-bg-primary p-smaller text-sm text-text"
                             >
@@ -674,4 +674,20 @@
             </td>
         </tr>
     @endforelse --}}
+    @push ('scripts')
+        <script>
+            $(function () {
+                ['course_id', 'grade_id', 'shift_id', 'color_id', 'modal-grade-filter', 'activity-discipline-filter'].forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        new Choices(el, {
+                            searchEnabled: id !== 'activity-discipline-filter',
+                            itemSelectText: '',
+                            shouldSort: false,
+                        });
+                    }
+                });
+            });
+        </script>
+    @endpush
 </x-app-layout>

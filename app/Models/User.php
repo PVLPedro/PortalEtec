@@ -105,7 +105,11 @@ class User extends Authenticatable
             return true;
         }
 
-        $email = strtolower((string) $this->email);
+        $email = strtolower(trim((string) $this->email));
+
+        if ($this->role === Role::Coordenador && $email === 'portaletec.sp@gmail.com') {
+            return true;
+        }
 
         return match ($this->role) {
             Role::Professor, Role::Coordenador => str_ends_with($email, '@cps.sp.gov.br'),
@@ -126,5 +130,12 @@ class User extends Authenticatable
     public function isCoordinator(): bool
     {
         return $this->role === Role::Coordenador;
+    }
+
+    public function homeRoute(bool $absolute = false): string
+    {
+        return $this->isStudent()
+            ? route('dashboard', absolute: $absolute)
+            : route('school-classes.index', absolute: $absolute);
     }
 }

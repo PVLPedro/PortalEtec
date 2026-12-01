@@ -108,18 +108,15 @@
             <label for="member-search">
                 <x-lucide-user-search />
             </label>
-            <input /><<<<<<<head
-                placeholder="Pesquisar Membro (Por Nome ou RM)"
-                ="======"
+            <input
+                id="member-search"
+                type="text"
+                x-model="search"
+                @input="currentPage = 1"
+                @keydown.enter.prevent
                 placeholder="Pesquisar Membro (Nome, Cargo ou Email/RM)"
-            >
-                >>>>>> fix/branches type="text" x-model="search"
-                @input
-                ="currentPage = 1"
-                @keydown
-                .enter.prevent class="flex-1 border-b-2 border-b-transparent text-text outline-0
-                placeholder:text-secondary focus:border-b-(--color-school-class)" id="member-search"
-                />
+                class="flex-1 border-b-2 border-b-transparent text-text outline-0 placeholder:text-secondary focus:border-b-(--color-school-class)"
+            />
         </div>
         @if (auth()->user()->role === \App\Enums\Role::Coordenador)
             <div class="flex items-center gap-smaller">

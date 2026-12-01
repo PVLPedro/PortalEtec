@@ -3,9 +3,13 @@
         class="flex max-w-xl flex-col gap-regular"
         x-data="{
             courseIds: @js($courseDisciplineIds),
+            customOption: @js(\App\Http\Controllers\SchoolClassDisciplineController::CUSTOM_COURSE_OPTION),
             selected: @js((string) old('discipline_id', $classDiscipline?->discipline_id)),
+            get isCustomCourse() {
+                return String(this.selected) === this.customOption;
+            },
             get isCourse() {
-                return this.courseIds.map(String).includes(String(this.selected));
+                return this.isCustomCourse || this.courseIds.map(String).includes(String(this.selected));
             },
         }"
     >
@@ -37,17 +41,49 @@
                         id="discipline_id"
                         name="discipline_id"
                         x-model="selected"
+                        x-on:change="selected = $event.target.value"
                         required
                         class="w-full rounded-small border border-border bg-bg-primary p-small text-text"
                     >
                         <option value="">Selecione uma disciplina</option>
+                        <option
+                            value="{{ \App\Http\Controllers\SchoolClassDisciplineController::CUSTOM_COURSE_OPTION }}"
+                            @selected ((string) old('discipline_id') === \App\Http\Controllers\SchoolClassDisciplineController::CUSTOM_COURSE_OPTION)
+                        >
+                            Disciplina de curso (definir nome)
+                        </option>
                         @foreach ($disciplines as $discipline)
-                            <option value="{{ $discipline->id }}">{{ $discipline->name }}</option>
+                            <option
+                                value="{{ $discipline->id }}"
+                                @selected ((string) old('discipline_id') === (string) $discipline->id)
+                            >
+                                {{ $discipline->name }}
+                            </option>
                         @endforeach
                     </select>
                     <x-input-error :messages="$errors->get('discipline_id')" />
                 @endif
             </div>
+
+            @if (! $classDiscipline)
+                <div x-show="isCustomCourse" x-cloak class="flex flex-col gap-smaller">
+                    <label for="custom_discipline_name" class="text-sm font-semibold">
+                        Nome da disciplina de curso
+                    </label>
+                    <input
+                        id="custom_discipline_name"
+                        type="text"
+                        name="custom_discipline_name"
+                        maxlength="255"
+                        value="{{ old('custom_discipline_name') }}"
+                        placeholder="Ex: Programação Web I"
+                        x-bind:required="isCustomCourse"
+                        x-bind:disabled="!isCustomCourse"
+                        class="w-full rounded-small border border-border bg-bg-primary p-small text-text"
+                    />
+                    <x-input-error :messages="$errors->get('custom_discipline_name')" />
+                </div>
+            @endif
 
             <div class="flex flex-col gap-smaller">
                 <label for="color_id" class="text-sm font-semibold">Cor</label>
@@ -80,37 +116,21 @@
                     @php
                         $row = old("teachers.$i", $assigned[$i] ?? []);
                     @endphp
-                    <div class="grid grid-cols-2 gap-small">
-                        <select
-                            name="teachers[{{ $i }}][id]"
-                            class="w-full rounded-small border border-border bg-bg-primary p-small text-text"
-                        >
-                            <option value="">Nenhum professor</option>
-                            @foreach ($availableTeachers as $teacher)
-                                <option
-                                    value="{{ $teacher->id }}"
-                                    @selected ((string) ($row['id'] ?? '') === (string) $teacher->id)
-                                >
-                                    {{ $teacher->name }}
-                                </option>
-                            @endforeach
-                        </select>
-
-                        <select
-                            name="teachers[{{ $i }}][side_id]"
-                            class="w-full rounded-small border border-border bg-bg-primary p-small text-text"
-                        >
-                            <option value="">Todos os lados</option>
-                            @foreach ($sides as $side)
-                                <option
-                                    value="{{ $side->id }}"
-                                    @selected ((string) ($row['side_id'] ?? '') === (string) $side->id)
-                                >
-                                    {{ $side->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+                    <select
+                        id="teacher_{{ $i }}"
+                        name="teachers[{{ $i }}][id]"
+                        class="js-discipline-teacher w-full rounded-small border border-border bg-bg-primary p-small text-text"
+                    >
+                        <option value="">Nenhum professor</option>
+                        @foreach ($availableTeachers as $teacher)
+                            <option
+                                value="{{ $teacher->id }}"
+                                @selected ((string) ($row['id'] ?? '') === (string) $teacher->id)
+                            >
+                                {{ $teacher->name }}
+                            </option>
+                        @endforeach
+                    </select>
                 @endfor
 
                 @foreach ($errors->get('teachers') as $message)
@@ -134,4 +154,53 @@
             </div>
         </form>
     </div>
+
+    @push ('scripts')
+        <script>
+            $(function () {
+                const disciplineEl = document.getElementById('discipline_id');
+                if (disciplineEl) {
+                    new Choices(disciplineEl, {
+                        searchEnabled: true,
+                        itemSelectText: '',
+                        shouldSort: false,
+                    });
+                }
+
+                const colorEl = document.getElementById('color_id');
+                let colorChoices = null;
+                if (colorEl) {
+                    colorChoices = new Choices(colorEl, {
+                        searchEnabled: true,
+                        itemSelectText: '',
+                        shouldSort: false,
+                    });
+
+                    const container = colorEl.closest('[x-data]');
+                    const syncColorDisabled = () => {
+                        if (!container || !window.Alpine) return;
+                        const data = Alpine.$data(container);
+                        if (data.isCourse) {
+                            colorChoices.disable();
+                        } else {
+                            colorChoices.enable();
+                        }
+                    };
+
+                    syncColorDisabled();
+                    if (disciplineEl) {
+                        disciplineEl.addEventListener('change', () => setTimeout(syncColorDisabled, 0));
+                    }
+                }
+
+                document.querySelectorAll('.js-discipline-teacher').forEach((el) => {
+                    new Choices(el, {
+                        searchEnabled: true,
+                        itemSelectText: '',
+                        shouldSort: false,
+                    });
+                });
+            });
+        </script>
+    @endpush
 </x-app-layout>

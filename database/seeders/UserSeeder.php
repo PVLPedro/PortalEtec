@@ -33,6 +33,12 @@ class UserSeeder extends Seeder
         ];
 
         foreach ($students as $data) {
+            $existingStudent = \App\Models\UserStudent::where('rm', $data['rm'])->first();
+
+            if ($existingStudent) {
+                continue;
+            }
+
             $identifier = $data['email']
                 ? $identifiers->generateIdentifier($identifiers->extractFirstName($data['name']))
                 : null;
@@ -50,19 +56,22 @@ class UserSeeder extends Seeder
                 ]),
             );
 
-            $user->etecs()->attach($etec->id, [
-                'rm' => $data['rm'],
-                'role' => Role::Aluno->value,
+            $user->etecs()->syncWithoutDetaching([
+                $etec->id => [
+                    'rm' => $data['rm'],
+                    'role' => Role::Aluno->value,
+                ],
             ]);
 
-            $user->student()->create(['rm' => $data['rm']]);
+            $user->student()->firstOrCreate(['rm' => $data['rm']]);
         }
 
         $siles = $this->verifiedUser($identifiers, 'siles@cps.sp.gov.br', 'password4', Role::Professor);
-        $siles->etecs()->attach($etec->id, ['role' => Role::Professor->value]);
-        $siles->teacher()->create();
+        $siles->etecs()->syncWithoutDetaching([$etec->id => ['role' => Role::Professor->value]]);
+        $siles->teacher()->firstOrCreate([]);
 
         $coordinators = [
+            ['email' => 'portaletec.sp@gmail.com', 'password' => 'PortalEtec@2026#Admin'],
             ['email' => 'davi@cps.sp.gov.br', 'password' => 'password3'],
             ['email' => 'afonso@cps.sp.gov.br', 'password' => 'password3'],
             ['email' => 'furigo@cps.sp.gov.br', 'password' => 'password67'],
@@ -75,8 +84,8 @@ class UserSeeder extends Seeder
                 $data['password'],
                 Role::Coordenador,
             );
-            $user->etecs()->attach($etec->id, ['role' => Role::Coordenador->value]);
-            $user->coordinator()->create();
+            $user->etecs()->syncWithoutDetaching([$etec->id => ['role' => Role::Coordenador->value]]);
+            $user->coordinator()->firstOrCreate([]);
         }
     }
 
@@ -86,6 +95,12 @@ class UserSeeder extends Seeder
         string $password,
         Role $role,
     ): User {
+        $existing = User::where('email', $email)->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
         $name = $identifiers->generateName($email);
         $firstName = $identifiers->extractFirstName($name);
         $identifier = $identifiers->generateIdentifier($firstName);

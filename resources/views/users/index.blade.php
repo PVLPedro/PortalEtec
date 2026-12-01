@@ -262,6 +262,17 @@
                 itemSelectText: '',
                 shouldSort: true,
             });
+
+            ['school_class_id', 'school_class_id_single'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) {
+                    new Choices(el, {
+                        searchEnabled: true,
+                        itemSelectText: '',
+                        shouldSort: true,
+                    });
+                }
+            });
         });
     </script>
 @endpush

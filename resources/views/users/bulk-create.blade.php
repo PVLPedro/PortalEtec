@@ -319,5 +319,17 @@
 
     @push ('scripts')
         <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+        <script>
+            $(function () {
+                const turmaEl = document.getElementById('turma');
+                if (turmaEl) {
+                    new Choices(turmaEl, {
+                        searchEnabled: true,
+                        itemSelectText: '',
+                        shouldSort: false,
+                    });
+                }
+            });
+        </script>
     @endpush
 </x-app-layout>
