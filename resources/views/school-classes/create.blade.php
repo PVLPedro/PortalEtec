@@ -46,14 +46,14 @@
                 <div class="flex justify-end gap-regular self-end justify-self-end">
                     <x-primary-link
                         href="{{ url()->previous() }}"
-                        class="bg-bg-primary text-text hover:bg-bg-primary-hover"
+                        class="border-border bg-bg-primary text-text hover:bg-bg-primary-hover"
                     >
                         <x-lucide-x />
                         Cancelar
                     </x-primary-link>
                     <x-primary-button
                         type="submit"
-                        class="bg-accent text-text-white hover:bg-accent-hover"
+                        class="border-accent-hover bg-accent text-text-white hover:bg-accent-hover"
                     >
                         <x-lucide-check />
                         Criar

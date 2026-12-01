@@ -40,7 +40,7 @@ class ActivityController extends Controller
     {
         $manageable = ClassAccess::manageableClassDisciplines($request->user(), $schoolClass);
 
-        abort_if($manageable->isEmpty() && ! $this->canEnter($request->user(), $schoolClass), 403);
+        abort_if($manageable->isEmpty() && !$this->canEnter($request->user(), $schoolClass), 403);
 
         if ($manageable->isEmpty()) {
             return redirect()
@@ -48,7 +48,10 @@ class ActivityController extends Controller
                 ->with('status', 'Não há disciplinas da turma disponíveis para você.');
         }
 
-        return view('class-content.activities.form', $this->formData($schoolClass, $manageable, null));
+        return view(
+            'class-content.activities.form',
+            $this->formData($schoolClass, $manageable, null),
+        );
     }
 
     public function store(Request $request, SchoolClass $schoolClass): RedirectResponse
@@ -63,14 +66,21 @@ class ActivityController extends Controller
 
         if (empty($validated['deadline']) && count($files) < 1) {
             throw ValidationException::withMessages([
-                'files' => 'Um material de apoio (sem data de entrega) precisa de pelo menos um arquivo.',
+                'files' =>
+                    'Um material de apoio (sem data de entrega) precisa de pelo menos um arquivo.',
             ]);
         }
 
         $stored = [];
 
         try {
-            $activity = DB::transaction(function () use ($validated, $user, $files, $request, &$stored) {
+            $activity = DB::transaction(function () use (
+                $validated,
+                $user,
+                $files,
+                $request,
+                &$stored,
+            ) {
                 $activity = Activity::create([
                     'school_class_discipline_id' => $validated['school_class_discipline_id'],
                     'author_id' => $user->id,
@@ -103,7 +113,13 @@ class ActivityController extends Controller
         abort_unless(ClassAccess::canViewActivity($request->user(), $activity), 403);
 
         $schoolClass->loadMissing(['course', 'grade', 'shift']);
-        $activity->load(['schoolClassDiscipline.discipline', 'schoolClassDiscipline.color', 'author', 'side', 'files']);
+        $activity->load([
+            'schoolClassDiscipline.discipline',
+            'schoolClassDiscipline.color',
+            'author',
+            'side',
+            'files',
+        ]);
 
         $manageable = ClassAccess::manageableClassDisciplines($request->user(), $schoolClass);
 
@@ -120,7 +136,10 @@ class ActivityController extends Controller
 
         $activity->load('files');
 
-        return view('class-content.activities.form', $this->formData($schoolClass, $manageable, $activity));
+        return view(
+            'class-content.activities.form',
+            $this->formData($schoolClass, $manageable, $activity),
+        );
     }
 
     public function update(
@@ -146,7 +165,8 @@ class ActivityController extends Controller
 
         if (empty($validated['deadline']) && $remaining < 1) {
             throw ValidationException::withMessages([
-                'files' => 'Um material de apoio (sem data de entrega) precisa de pelo menos um arquivo.',
+                'files' =>
+                    'Um material de apoio (sem data de entrega) precisa de pelo menos um arquivo.',
             ]);
         }
 
@@ -154,7 +174,14 @@ class ActivityController extends Controller
         $stored = [];
 
         try {
-            DB::transaction(function () use ($activity, $validated, $request, $removeIds, $newFiles, &$stored) {
+            DB::transaction(function () use (
+                $activity,
+                $validated,
+                $request,
+                $removeIds,
+                $newFiles,
+                &$stored,
+            ) {
                 $activity->update([
                     'school_class_discipline_id' => $validated['school_class_discipline_id'],
                     'side_id' => $validated['side_id'] ?? null,
@@ -208,7 +235,7 @@ class ActivityController extends Controller
 
     private function canEnter(User $user, SchoolClass $schoolClass): bool
     {
-        return ! $user->isStudent() && ClassAccess::inEtec($user, $schoolClass);
+        return !$user->isStudent() && ClassAccess::inEtec($user, $schoolClass);
     }
 
     private function authorizeManage(
@@ -261,8 +288,8 @@ class ActivityController extends Controller
             'deadline' => $creating ? ['nullable', 'date', 'after:now'] : ['nullable', 'date'],
             'side_id' => ['nullable', Rule::in(ClassAccess::assignableSides()->pluck('id')->all())],
             'comments_enabled' => ['nullable', 'boolean'],
-            'files' => ['nullable', 'array', 'max:'.self::MAX_FILES],
-            'files.*' => ['file', 'max:'.self::MAX_FILE_KB, 'mimes:'.self::MIMES],
+            'files' => ['nullable', 'array', 'max:' . self::MAX_FILES],
+            'files.*' => ['file', 'max:' . self::MAX_FILE_KB, 'mimes:' . self::MIMES],
             'remove_files' => ['nullable', 'array'],
             'remove_files.*' => ['integer'],
         ];

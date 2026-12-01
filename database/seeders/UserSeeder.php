@@ -38,7 +38,7 @@ class UserSeeder extends Seeder
                 : null;
 
             $user = User::unguarded(
-                fn () => User::create([
+                fn() => User::create([
                     'name' => $data['name'],
                     'identifier' => $identifier,
                     'email' => $data['email'],
@@ -58,9 +58,43 @@ class UserSeeder extends Seeder
             $user->student()->create(['rm' => $data['rm']]);
         }
 
-        $siles = $this->verifiedUser($identifiers, 'siles@cps.sp.gov.br', 'password4', Role::Professor);
-        $siles->etecs()->attach($etec->id, ['role' => Role::Professor->value]);
-        $siles->teacher()->create();
+        $teachers = [
+            [
+                'name' => 'SILES',
+                'email' => 'siles@cps.sp.gov.br',
+                'email_verified_at' => now(),
+                'first_access_status' => 'concluido',
+            ],
+            [
+                'name' => 'ELIANA',
+                'email' => 'eliana@cps.sp.gov.br',
+                'email_verified_at' => null,
+                'first_access_status' => 'concluído',
+            ],
+        ];
+
+        foreach ($teachers as $data) {
+            $identifier = $data['email']
+                ? $identifiers->generateIdentifier($identifiers->extractFirstName($data['name']))
+                : null;
+
+            $user = User::unguarded(
+                fn() => User::create([
+                    'name' => $data['name'],
+                    'identifier' => $identifier,
+                    'email' => $data['email'],
+                    'email_verified_at' => $data['email_verified_at'],
+                    'password' => 'password',
+                    'initial_password' => 'password',
+                    'role' => Role::Professor,
+                    'first_access_status' => $data['first_access_status'],
+                ]),
+            );
+
+            $user->etecs()->attach($etec->id, [
+                'role' => Role::Professor->value,
+            ]);
+        }
 
         $coordinators = [
             ['email' => 'davi@cps.sp.gov.br', 'password' => 'password3'],
@@ -91,7 +125,7 @@ class UserSeeder extends Seeder
         $identifier = $identifiers->generateIdentifier($firstName);
 
         return User::unguarded(
-            fn () => User::create([
+            fn() => User::create([
                 'name' => $name,
                 'identifier' => $identifier,
                 'email' => $email,

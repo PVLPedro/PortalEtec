@@ -1,1 +1,9 @@
-<span class="size-1 rounded-full bg-secondary"></span>
+<span
+    {{
+        $attributes->merge([
+            'class' => 'text-secondary',
+        ])
+    }}
+>
+    •
+</span>

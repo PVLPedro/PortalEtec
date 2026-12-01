@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Http\Controllers\Concerns\ConfirmsPassword;
 use App\Models\ActivityFile;
 use App\Models\Color;
+use App\Models\Icon;
 use App\Models\Discipline;
 use App\Models\SchoolClass;
 use App\Models\SchoolClassDiscipline;
@@ -85,7 +86,10 @@ class SchoolClassDisciplineController extends Controller
         $this->authorizeManage($request, $schoolClass);
         $this->ensureBelongs($schoolClass, $classDiscipline);
 
-        return view('class-content.disciplines.form', $this->formData($schoolClass, $classDiscipline));
+        return view(
+            'class-content.disciplines.form',
+            $this->formData($schoolClass, $classDiscipline),
+        );
     }
 
     public function update(
@@ -103,7 +107,10 @@ class SchoolClassDisciplineController extends Controller
 
         $classDiscipline->loadMissing('discipline');
 
-        $colorId = $this->resolveColor($classDiscipline->discipline, $validated['color_id'] ?? null);
+        $colorId = $this->resolveColor(
+            $classDiscipline->discipline,
+            $validated['color_id'] ?? null,
+        );
         $teachers = $this->cleanTeachers($validated['teachers'] ?? []);
 
         DB::transaction(function () use ($schoolClass, $classDiscipline, $colorId, $teachers) {
@@ -127,7 +134,7 @@ class SchoolClassDisciplineController extends Controller
         $this->confirmPassword($request);
 
         $paths = ActivityFile::pathsWhereActivity(
-            fn ($query) => $query->where('school_class_discipline_id', $classDiscipline->id),
+            fn($query) => $query->where('school_class_discipline_id', $classDiscipline->id),
         );
 
         DB::transaction(function () use ($schoolClass, $classDiscipline) {
@@ -151,13 +158,17 @@ class SchoolClassDisciplineController extends Controller
         abort_unless(ClassAccess::canManageDisciplines($request->user(), $schoolClass), 403);
     }
 
-    private function ensureBelongs(SchoolClass $schoolClass, SchoolClassDiscipline $classDiscipline): void
-    {
+    private function ensureBelongs(
+        SchoolClass $schoolClass,
+        SchoolClassDiscipline $classDiscipline,
+    ): void {
         abort_unless((int) $classDiscipline->school_class_id === (int) $schoolClass->id, 404);
     }
 
-    private function formData(SchoolClass $schoolClass, ?SchoolClassDiscipline $classDiscipline): array
-    {
+    private function formData(
+        SchoolClass $schoolClass,
+        ?SchoolClassDiscipline $classDiscipline,
+    ): array {
         $schoolClass->loadMissing(['course', 'grade', 'shift']);
         $classDiscipline?->loadMissing('discipline');
 
@@ -172,6 +183,7 @@ class SchoolClassDisciplineController extends Controller
                 ? collect()
                 : Discipline::whereNotIn('id', $used)->orderBy('name')->get(),
             'courseDisciplineIds' => Discipline::whereNotNull('course_id')->pluck('id')->all(),
+            'icons' => Icon::orderBy('name')->get(),
             'colors' => Color::orderBy('name')->get(),
             'availableTeachers' => $this->availableTeachers($schoolClass),
             'sides' => ClassAccess::assignableSides(),
@@ -179,7 +191,13 @@ class SchoolClassDisciplineController extends Controller
                 ? $classDiscipline
                     ->teachers()
                     ->get()
-                    ->map(fn ($teacher) => ['id' => $teacher->id, 'side_id' => $teacher->side_id])
+                    ->map(
+                        fn($teacher) => [
+                            'id' => $teacher->id,
+                            'side_id' => $teacher->side_id,
+                            'identifier' => $teacher->identifier,
+                        ],
+                    )
                     ->values()
                     ->all()
                 : [],
@@ -190,7 +208,7 @@ class SchoolClassDisciplineController extends Controller
     private function availableTeachers(SchoolClass $schoolClass): Collection
     {
         return User::where('role', Role::Professor->value)
-            ->whereHas('etecs', fn ($query) => $query->where('etecs.id', $schoolClass->etec_id))
+            ->whereHas('etecs', fn($query) => $query->where('etecs.id', $schoolClass->etec_id))
             ->orderBy('name')
             ->get(['id', 'name']);
     }
@@ -198,7 +216,7 @@ class SchoolClassDisciplineController extends Controller
     private function teacherRules(SchoolClass $schoolClass): array
     {
         return [
-            'teachers' => ['nullable', 'array', 'max:'.self::MAX_TEACHERS],
+            'teachers' => ['nullable', 'array', 'max:' . self::MAX_TEACHERS],
             'teachers.*.id' => [
                 'nullable',
                 'distinct',
@@ -214,11 +232,11 @@ class SchoolClassDisciplineController extends Controller
     private function cleanTeachers(array $rows): Collection
     {
         $teachers = collect($rows)
-            ->filter(fn ($row) => ! empty($row['id']))
+            ->filter(fn($row) => !empty($row['id']))
             ->map(
-                fn ($row) => [
+                fn($row) => [
                     'id' => (int) $row['id'],
-                    'side_id' => ! empty($row['side_id']) ? (int) $row['side_id'] : null,
+                    'side_id' => !empty($row['side_id']) ? (int) $row['side_id'] : null,
                 ],
             )
             ->values();
@@ -234,7 +252,7 @@ class SchoolClassDisciplineController extends Controller
             return (int) Color::where('code', 'gray')->value('id');
         }
 
-        if (! $requested) {
+        if (!$requested) {
             throw ValidationException::withMessages([
                 'color_id' => 'Escolha uma cor para a disciplina.',
             ]);
@@ -254,7 +272,7 @@ class SchoolClassDisciplineController extends Controller
 
         $rows = $teachers
             ->map(
-                fn ($teacher) => [
+                fn($teacher) => [
                     'school_class_id' => $schoolClassId,
                     'teacher_id' => $teacher['id'],
                     'discipline_id' => $disciplineId,
