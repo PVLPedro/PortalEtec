@@ -40,7 +40,7 @@ class SchoolClassDiscipline extends Model
             ->join('users', 'users.id', '=', 'school_class_teacher.teacher_id')
             ->where('school_class_teacher.school_class_id', $this->school_class_id)
             ->where('school_class_teacher.discipline_id', $this->discipline_id)
-            ->select('users.id', 'users.name', 'school_class_teacher.side_id')
+            ->select('users.id', 'users.name', 'users.identifier', 'school_class_teacher.side_id')
             ->orderBy('users.name');
     }
 

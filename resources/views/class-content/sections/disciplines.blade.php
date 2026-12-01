@@ -1,71 +1,85 @@
-<div x-show="section == 'disciplinesSection'" x-cloak class="flex flex-col gap-regular">
-    <div class="flex items-center justify-between gap-regular">
-        <h3 class="text-lg font-semibold">Disciplinas</h3>
+@php
+    $disciplines = $classContent['classDisciplines'];
+    $canManage = $classContent['canManageDisciplines'];
 
-        @if ($classContent['canManageDisciplines'])
-            <a
-                href="{{ route('class.disciplines.create', $schoolClass) }}"
-                class="rounded-small bg-accent px-regular py-small text-sm font-semibold text-white hover:bg-accent-hover"
-            >
-                + Adicionar disciplina
-            </a>
-        @endif
-    </div>
+    $create = $canManage
+        ? ['href' => route('class.disciplines.create', $schoolClass), 'label' => 'Criar Disciplina', 'icon' => 'book-plus']
+        : null;
 
-    @forelse ($classContent['classDisciplines'] as $item)
-        @php
-            $itemTeachers = $classContent['disciplineTeachers'][$item->id];
-        @endphp
-        <div class="flex flex-col gap-small rounded-small border border-border p-regular">
-            <div class="flex items-center justify-between gap-regular">
-                <div class="flex flex-col">
-                    <span class="font-semibold">{{ $item->discipline->name }}</span>
-                    <span class="text-xs">
-                        Cor: {{ $item->color->name }}
-                        @if ($item->isCourseDiscipline())
-                            &middot; disciplina de curso
-                        @endif
-                    </span>
-                </div>
+    $search = $disciplines->map(
+        fn ($item) => $item->discipline->name . ' ' . $classContent['disciplineTeachers'][$item->id]->pluck('name')->implode(' '),
+    );
+@endphp
 
-                <a
-                    href="{{ route('school-class.show', [$schoolClass, 'secao' => 'atividades', 'disciplina' => $item->id]) }}"
-                    class="text-sm underline"
+<x-class-content.section id="disciplinesSection" :items="$search">
+    <x-class-content.toolbar
+        title="Disciplinas da Turma"
+        icon="book-search"
+        search-id="discipline-search"
+        placeholder="Pesquisar Disciplina (Nome ou Professor)"
+        :create="$create"
+    />
+
+    <x-class-content.pagination label="Disciplinas" empty-text="Nenhuma disciplina" />
+
+    <x-class-content.list
+        columns="grid-cols-[auto_1fr_auto_auto_auto]"
+        :headers="['', 'Disciplina', 'Professores', '', '']"
+        empty="Nenhuma Disciplina criada ainda."
+        no-results="Nenhuma disciplina encontrada com os termos pesquisados."
+        :create="$create"
+    >
+        @foreach ($disciplines as $item)
+            @php
+                $teachers = $classContent['disciplineTeachers'][$item->id];
+            @endphp
+
+            <x-class-content.list-row :index="$loop->index">
+                <x-class-content.icon-box
+                    :icon="$item->discipline->icon?->code ?? $schoolClass->icon->code"
+                    :color="$item->color->code"
+                />
+
+                <x-class-content.cell
+                    :href="route('school-class.show', [$schoolClass, 'secao' => 'atividades', 'disciplina' => $item->id])"
                 >
-                    Ver atividades
-                </a>
-            </div>
+                    {{ $item->discipline->name }}
+                    <x-slot name="secondary">
+                        {{ $item->isCourseDiscipline() ? 'Disciplina de curso' : 'Base Nacional' }}
+                    </x-slot>
+                </x-class-content.cell>
 
-            <div class="text-sm">
-                <span class="font-semibold">Professores ({{ $itemTeachers->count() }}/3):</span>
-                @forelse ($itemTeachers as $teacher)
-                    <span>
-                        {{ $teacher->name }}
-                        @unless ($loop->last)
-                            ,
-                        @endunless
-                    </span>
-                @empty
-                    <span>nenhum professor vinculado</span>
-                @endforelse
-            </div>
+                <x-class-content.cell class="text-secondary">
+                    {{ trans_choice('{0} Nenhum professor|{1} :count professor|[2,*] :count professores', $teachers->count()) }}
+                </x-class-content.cell>
 
-            @if ($classContent['canManageDisciplines'])
-                <div class="flex flex-wrap items-start gap-regular">
-                    <a
-                        href="{{ route('class.disciplines.edit', [$schoolClass, $item]) }}"
-                        class="text-sm underline"
-                    >
-                        Editar
-                    </a>
-                    @include ('class-content.partials.delete-form', [
-                        'action' => route('class.disciplines.destroy', [$schoolClass, $item]),
-                        'label' => 'Excluir disciplina',
-                    ])
-                </div>
-            @endif
-        </div>
-    @empty
-        <p class="text-sm">Nenhuma disciplina cadastrada nesta turma ainda.</p>
-    @endforelse
-</div>
+                <x-slot name="actions">
+                    <x-class-content.row-actions
+                        :can="$canManage"
+                        :edit="route('class.disciplines.edit', [$schoolClass, $item])"
+                        :destroy="route('class.disciplines.destroy', [$schoolClass, $item])"
+                        :name="'a disciplina ' . $item->discipline->name"
+                        label="Excluir disciplina"
+                    />
+                </x-slot>
+
+                <x-slot name="expansion">
+                    <div class="flex flex-col gap-small">
+                        <x-secondary-text>Professores e lados</x-secondary-text>
+                        <div class="flex flex-wrap items-center gap-small">
+                            @forelse ($teachers as $teacher)
+                                <x-class-content.chip icon="user">
+                                    <x-class-content.person :user="$teacher" />
+                                    <x-dot />
+                                    {{ $teacher->side_id ? $classContent['sideNames'][$teacher->side_id] ?? '' : 'Todos os Lados' }}
+                                </x-class-content.chip>
+                            @empty
+                                <x-secondary-text>Nenhum professor vinculado.</x-secondary-text>
+                            @endforelse
+                        </div>
+                    </div>
+                </x-slot>
+            </x-class-content.list-row>
+        @endforeach
+    </x-class-content.list>
+</x-class-content.section>

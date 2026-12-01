@@ -15,18 +15,21 @@
         $initialSection = $sections[request('secao')] ?? 'disciplinesSection';
         $sectionSlugs = array_flip($sections);
 
-        $availableStudentsData = ($availableStudents ?? collect())->map(function ($student) use ($schoolClass) {
-            $studentClass = $student->student?->schoolClass;
-            return [
-                'id' => $student->id,
-                'name' => $student->name,
-                'rm' => $student->etecs->first()?->pivot->rm ?? $student->student?->rm ?? '—',
-                'grade_id' => $studentClass?->grade_id,
-                'grade_name' => $studentClass?->grade?->name ?? 'Sem turma',
-                'class_name' => $studentClass?->name ?? 'Sem turma',
-                'already_in_class' => $student->student?->school_class_id === $schoolClass->id,
-            ];
-        })->values()->all();
+        $availableStudentsData = ($availableStudents ?? collect())
+            ->map(function ($student) use ($schoolClass) {
+                $studentClass = $student->student?->schoolClass;
+                return [
+                    'id' => $student->id,
+                    'name' => $student->name,
+                    'rm' => $student->etecs->first()?->pivot->rm ?? ($student->student?->rm ?? '—'),
+                    'grade_id' => $studentClass?->grade_id,
+                    'grade_name' => $studentClass?->grade?->name ?? 'Sem turma',
+                    'class_name' => $studentClass?->name ?? 'Sem turma',
+                    'already_in_class' => $student->student?->school_class_id === $schoolClass->id,
+                ];
+            })
+            ->values()
+            ->all();
     @endphp
     <div
         x-data="{
@@ -45,6 +48,9 @@
             slugToId: @js($sections),
             idToSlug: @js($sectionSlugs),
             addMembersModal: false,
+            confirmContentDelete: false,
+            contentDeleteAction: '',
+            contentDeleteName: '',
             availableStudents: @js($availableStudentsData),
             addSelected: [],
             modalSearch: '',
@@ -60,7 +66,7 @@
                 }
                 if (this.modalSearch.trim()) {
                     const q = this.modalSearch.toLowerCase().trim();
-                    list = list.filter(s => 
+                    list = list.filter(s =>
                         s.name.toLowerCase().includes(q) ||
                         String(s.rm).toLowerCase().includes(q) ||
                         s.class_name.toLowerCase().includes(q)
@@ -94,11 +100,13 @@
             <h2 class="flex-1 text-xl font-semibold">Turma</h2>
         </div>
         @if (session('status'))
-            <div class="mb-4 rounded bg-green-100 p-3 text-green-800">{{ session('status') }}</div>
+            <div class="rounded-small bg-accent-bg p-regular text-accent">
+                {{ session('status') }}
+            </div>
         @endif
 
         @error ('password')
-            <div class="mb-4 rounded bg-red-100 p-3 text-red-800">{{ $message }}</div>
+            <div class="rounded-small bg-danger/15 p-regular text-danger">{{ $message }}</div>
         @enderror
 
         @if (auth()->user()->role === \App\Enums\Role::Coordenador)
@@ -118,7 +126,7 @@
                                 name="course_id"
                                 id="course_id"
                                 required
-                                class="flex w-full items-center gap-small rounded-small border border-border p-small text-text"
+                                class="flex w-full items-center gap-small rounded-small border-2 border-border p-small text-text"
                             >
                                 @foreach ($courses as $course)
                                     <option
@@ -139,7 +147,7 @@
                                 name="grade_id"
                                 id="grade_id"
                                 required
-                                class="flex w-full items-center gap-small rounded-small border border-border p-small text-text"
+                                class="flex w-full items-center gap-small rounded-small border-2 border-border p-small text-text"
                             >
                                 @foreach ($grades as $grade)
                                     <option
@@ -160,7 +168,7 @@
                                 name="shift_id"
                                 id="shift_id"
                                 required
-                                class="flex w-full items-center gap-small rounded-small border border-border p-small text-text"
+                                class="flex w-full items-center gap-small rounded-small border-2 border-border p-small text-text"
                             >
                                 @foreach ($shifts as $shift)
                                     <option
@@ -181,7 +189,7 @@
                                 id="color_id"
                                 name="color_id"
                                 required
-                                class="flex w-full items-center gap-small rounded-small border border-border p-small text-text"
+                                class="flex w-full items-center gap-small rounded-small border-2 border-border p-small text-text"
                             >
                                 <option value="">Selecione uma cor</option>
                                 @foreach ($colors as $color)
@@ -242,7 +250,7 @@
                         id="bulk_password"
                         type="password"
                         name="password"
-                        class="flex w-full items-center gap-small rounded-small border border-border p-small text-text"
+                        class="flex w-full items-center gap-small rounded-small border-2 border-border p-small text-text"
                         placeholder="Sua senha"
                     />
 
@@ -295,7 +303,7 @@
                             id="bulk_password2"
                             type="password"
                             name="password"
-                            class="flex w-full items-center gap-small rounded-small border border-border p-small text-text"
+                            class="flex w-full items-center gap-small rounded-small border-2 border-border p-small text-text"
                             placeholder="Sua senha"
                         />
 
@@ -359,7 +367,7 @@
                             id="bulk-password"
                             type="password"
                             name="password"
-                            class="flex w-full items-center gap-small rounded-small border border-border p-small text-text"
+                            class="flex w-full items-center gap-small rounded-small border-2 border-border p-small text-text"
                             placeholder="Sua senha"
                         />
 
@@ -389,34 +397,40 @@
                     @keydown.escape.window="addMembersModal = false"
                 >
                     <div
-                        class="relative flex w-full max-w-2xl max-h-[90vh] flex-col gap-regular rounded-large bg-bg-secondary p-large shadow-xl border border-border overflow-hidden"
+                        class="relative flex max-h-[90vh] w-full max-w-2xl flex-col gap-regular overflow-hidden rounded-regular border-2 border-border bg-bg-secondary p-large shadow-xl"
                         @click.outside="addMembersModal = false"
                     >
                         <x-close-button @click="addMembersModal = false" />
 
                         <div class="flex flex-col gap-smaller">
-                            <h3 class="text-lg font-semibold flex items-center gap-small">
+                            <h3 class="flex items-center gap-small text-lg font-semibold">
                                 <x-lucide-user-plus class="size-5 text-accent" />
                                 Adicionar Alunos à Turma
                             </h3>
-                            <p class="text-xs text-secondary">
-                                Selecione os alunos da Etec que você deseja vincular à turma <strong>{{ $schoolClass->name }}</strong>.
-                            </p>
+                            <p class="text-xs text-secondary">Selecione os alunos da Etec que você deseja vincular à turma
+                            <strong>{{ $schoolClass->name }}</strong>
+                            .</p>
                         </div>
 
-                        <!-- Filtros do Modal -->
-                        <div class="flex flex-col sm:flex-row gap-small">
-                            <div class="flex-1 flex items-center gap-small rounded-small border border-border bg-bg-primary px-small py-smaller text-sm">
-                                <x-lucide-user-search class="size-4 text-secondary shrink-0" />
+                        {{-- Filtros do modal --}}
+                        <div class="flex flex-col gap-small sm:flex-row">
+                            <div
+                                class="flex flex-1 items-center justify-start gap-small rounded-small border-2 border-border bg-bg-primary p-small text-base text-text"
+                            >
+                                <label for="modal-member-search">
+                                    <x-lucide-user-search />
+                                </label>
                                 <input
+                                    placeholder="Pesquisar Aluno (Nome, RM ou Turma)"
                                     type="text"
+                                    class="flex-1 border-b-2 border-b-transparent text-text outline-0 placeholder:text-secondary focus:border-b-(--color-school-class)"
+                                    id="modal-member-search"
                                     x-model="modalSearch"
-                                    placeholder="Pesquisar por nome ou RM..."
-                                    class="w-full bg-transparent text-text outline-none text-sm placeholder:text-secondary"
                                 />
                                 <button
                                     type="button"
                                     x-show="modalSearch"
+                                    x-cloak
                                     @click="modalSearch = ''"
                                     class="text-secondary hover:text-text"
                                 >
@@ -427,87 +441,124 @@
                             <select
                                 id="modal-grade-filter"
                                 x-model="modalGradeFilter"
-                                class="rounded-small border border-border bg-bg-primary p-smaller text-sm text-text"
+                                class="rounded-small border-2 border-border bg-bg-primary p-small text-text"
                             >
-                                <option value="">Todas as séries / anos</option>
+                                <option value="">Todas as séries</option>
                                 @foreach ($grades as $grade)
                                     <option value="{{ $grade->id }}">{{ $grade->name }}</option>
                                 @endforeach
                             </select>
                         </div>
 
-                        <div class="flex items-center justify-between text-xs text-secondary px-1">
-                            <label class="flex items-center gap-smaller cursor-pointer hover:text-text">
-                                <input
-                                    type="checkbox"
-                                    x-model="modalOnlyWithoutClass"
-                                    class="size-4 rounded border-border"
-                                />
+                        <div
+                            class="flex items-center justify-between gap-small px-smaller text-sm text-secondary"
+                        >
+                            <label
+                                class="flex cursor-pointer items-center gap-small hover:text-text"
+                            >
+                                <x-class-content.checkbox x-model="modalOnlyWithoutClass" />
                                 <span>Apenas alunos sem turma</span>
                             </label>
 
                             <button
                                 type="button"
                                 @click="toggleSelectAllAvailable()"
-                                class="text-accent hover:underline font-medium"
+                                class="font-medium text-accent hover:underline"
                             >
-                                <span x-text="filteredAvailableStudents.length > 0 && filteredAvailableStudents.every(s => addSelected.includes(s.id)) ? 'Desmarcar visíveis' : 'Selecionar visíveis'"></span>
+                                <span
+                                    x-text="
+                                        filteredAvailableStudents.length > 0 &&
+                                        filteredAvailableStudents.every((s) =>
+                                            addSelected.includes(s.id)
+                                        )
+                                            ? 'Desmarcar visíveis'
+                                            : 'Selecionar visíveis'
+                                    "
+                                ></span>
                             </button>
                         </div>
 
-                        <!-- Lista de Alunos Disponíveis -->
                         <form
                             method="POST"
                             action="{{ route('users.add-to-classMultiple') }}"
-                            class="flex flex-1 flex-col gap-regular overflow-hidden min-h-0"
+                            class="flex min-h-0 flex-1 flex-col gap-regular overflow-hidden"
                         >
                             @csrf
-                            <input type="hidden" name="school_class_id" value="{{ $schoolClass->id }}" />
+                            <input
+                                type="hidden"
+                                name="school_class_id"
+                                value="{{ $schoolClass->id }}"
+                            />
 
-                            <div class="flex-1 overflow-y-auto divide-y divide-border rounded-small border border-border bg-bg-primary max-h-80">
-                                <template x-for="student in filteredAvailableStudents" :key="student.id">
-                                    <label class="flex items-center gap-small p-small hover:bg-bg-secondary-hover cursor-pointer transition-colors">
-                                        <input
-                                            type="checkbox"
+                            {{-- Lista de alunos disponíveis --}}
+                            <div
+                                class="max-h-80 flex-1 divide-y divide-border overflow-y-auto rounded-regular border-2 border-border bg-bg-primary"
+                            >
+                                <template
+                                    x-for="student in filteredAvailableStudents"
+                                    :key="student.id"
+                                >
+                                    <label
+                                        class="flex cursor-pointer items-center gap-small p-small transition-colors hover:bg-bg-secondary-hover"
+                                    >
+                                        <x-class-content.checkbox
                                             name="usuarios[]"
-                                            :value="student.id"
+                                            x-bind:value="student.id"
                                             x-model="addSelected"
-                                            class="size-5 rounded border-border checked:bg-accent hover:bg-accent-bg"
                                         />
-                                        <div class="flex flex-1 flex-col sm:flex-row sm:items-center justify-between gap-1">
-                                            <div>
-                                                <span class="font-medium text-sm text-text block" x-text="student.name"></span>
-                                                <span class="text-xs text-secondary" x-text="'RM: ' + student.rm"></span>
-                                            </div>
-                                            <div class="text-right">
+                                        <div
+                                            class="flex flex-1 flex-col justify-between gap-smaller sm:flex-row sm:items-center"
+                                        >
+                                            <div class="flex flex-col">
                                                 <span
-                                                    class="text-xs px-2 py-0.5 rounded-full font-medium"
-                                                    :class="student.class_name === 'Sem turma' ? 'bg-secondary/15 text-secondary' : 'bg-accent/15 text-accent'"
-                                                    x-text="student.class_name"
+                                                    class="text-sm font-medium text-text"
+                                                    x-text="student.name"
+                                                ></span>
+                                                <span
+                                                    class="text-xs text-secondary"
+                                                    x-text="'RM ' + student.rm"
                                                 ></span>
                                             </div>
+                                            <span
+                                                class="rounded-full px-small text-xs font-medium"
+                                                :class="student.class_name === 'Sem turma'
+                                                    ? 'bg-secondary/15 text-secondary'
+                                                    : 'bg-accent/15 text-accent'"
+                                                x-text="student.class_name"
+                                            ></span>
                                         </div>
                                     </label>
                                 </template>
 
-                                <div x-show="filteredAvailableStudents.length === 0" class="p-regular text-center text-sm text-secondary">
+                                <div
+                                    x-show="filteredAvailableStudents.length === 0"
+                                    x-cloak
+                                    class="p-regular text-center text-sm text-secondary"
+                                >
                                     Nenhum aluno disponível encontrado com os filtros aplicados.
                                 </div>
                             </div>
 
-                            <!-- Rodapé do Modal -->
-                            <div class="flex items-center justify-between pt-small border-t border-border">
-                                <div class="flex items-center gap-small">
-                                    <span class="text-xs font-medium text-secondary">
-                                        <strong class="text-text" x-text="addSelected.length"></strong> selecionado(s)
+                            {{-- Rodapé do modal --}}
+                            <div
+                                class="flex items-center justify-between gap-regular border-t border-border pt-small"
+                            >
+                                <div class="flex items-center gap-regular">
+                                    <span class="text-sm font-medium text-secondary">
+                                        <strong
+                                            class="text-text"
+                                            x-text="addSelected.length"
+                                        ></strong>
+                                        selecionado(s)
                                     </span>
-                                    <a
-                                        href="{{ route('users.index') }}"
-                                        class="text-xs text-secondary hover:text-accent hover:underline flex items-center gap-1 ml-2"
-                                    >
-                                        <span>Ir para Usuários</span>
-                                        <x-lucide-square-arrow-out-up-right class="size-3" />
-                                    </a>
+                                    <x-form-link :href="route('users.index')">
+                                        Ir para Usuários
+                                        <x-slot name="icon">
+                                            <x-lucide-square-arrow-out-up-right
+                                                class="size-4 stroke-3"
+                                            />
+                                        </x-slot>
+                                    </x-form-link>
                                 </div>
 
                                 <div class="flex items-center gap-small">
@@ -516,15 +567,21 @@
                                         @click="addMembersModal = false"
                                         class="bg-bg-primary text-text hover:bg-bg-primary-hover"
                                     >
+                                        <x-lucide-x />
                                         Cancelar
                                     </x-primary-button>
 
                                     <x-primary-button
                                         type="submit"
+                                        class="disabled:cursor-not-allowed"
+                                        x-bind:class="
+                                            addSelected.length > 0
+                                                ? 'bg-accent text-text-white hover:bg-accent-hover'
+                                                : 'bg-bg-primary-disabled text-text-disabled'
+                                        "
                                         x-bind:disabled="addSelected.length === 0"
-                                        class="bg-accent text-text-white hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
-                                        <x-lucide-user-plus class="size-4" />
+                                        <x-lucide-user-plus />
                                         <span>Adicionar</span>
                                     </x-primary-button>
                                 </div>
@@ -534,6 +591,9 @@
                 </x-backdrop>
             </div>
         @endif
+
+        <x-class-content.delete-modal />
+
         <x-card class="flex flex-col gap-regular">
             <div class="flex gap-regular">
                 <div class="flex items-center">
@@ -557,7 +617,7 @@
                         <x-primary-button
                             type="button"
                             @click="$dispatch('open-modal', { name: 'edit-class' })"
-                            class="h-auto bg-bg-primary text-text hover:bg-bg-primary-hover"
+                            class="h-auto border-2 border-border bg-bg-primary text-text hover:bg-bg-primary-hover"
                         >
                             <x-lucide-settings />
                             Opções
@@ -571,13 +631,15 @@
                     class="flex items-center gap-smaller text-left text-sm/tight font-medium text-secondary hover:text-(--color-school-class)"
                 >
                     <x-lucide-book-marked class="size-4" />
+                    {{-- {{ $disciplines->count() }} --}}
                 </button>
-                <span class="size-1 rounded-full bg-secondary"></span>
+                <x-dot />
                 <button
                     @click="section = 'membersSection'"
                     class="flex items-center gap-smaller text-left text-sm/tight font-medium text-secondary hover:text-(--color-school-class)"
                 >
                     <x-lucide-users class="size-4" />
+                    {{-- {{ $member->count() }} --}}
                 </button>
             </div>
         </x-card>
@@ -658,7 +720,7 @@
             @include ('class-content.sections.disciplines')
             @include ('class-content.sections.activities')
             @include ('class-content.sections.announcements')
-            @include ('school-classes.partials.show-members')
+            @include ('class-content.sections.members')
         </x-card>
     </div>
 

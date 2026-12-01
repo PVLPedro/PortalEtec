@@ -16,15 +16,15 @@ class ClassContentData
     public static function for(User $user, SchoolClass $schoolClass, Request $request): array
     {
         $classDisciplines = SchoolClassDiscipline::where('school_class_id', $schoolClass->id)
-            ->with(['discipline', 'color'])
+            ->with(['discipline', 'discipline.icon', 'color'])
             ->get()
-            ->sortBy(fn ($item) => $item->discipline->name)
+            ->sortBy(fn($item) => $item->discipline->name)
             ->values();
 
         return [
             'classDisciplines' => $classDisciplines,
             'disciplineTeachers' => $classDisciplines->mapWithKeys(
-                fn ($item) => [$item->id => $item->teachers()->get()],
+                fn($item) => [$item->id => $item->teachers()->get()],
             ),
             'sideNames' => Side::pluck('name', 'id'),
             'canManageDisciplines' => ClassAccess::canManageDisciplines($user, $schoolClass),
@@ -48,15 +48,19 @@ class ClassContentData
         ];
     }
 
-    private static function activityQuery(User $user, SchoolClass $schoolClass, Request $request): Builder
-    {
+    private static function activityQuery(
+        User $user,
+        SchoolClass $schoolClass,
+        Request $request,
+    ): Builder {
         return Activity::query()
             ->whereHas(
                 'schoolClassDiscipline',
-                fn ($query) => $query->where('school_class_id', $schoolClass->id),
+                fn($query) => $query->where('school_class_id', $schoolClass->id),
             )
             ->with([
                 'schoolClassDiscipline.discipline',
+                'schoolClassDiscipline.discipline.icon',
                 'schoolClassDiscipline.color',
                 'author',
                 'side',
@@ -64,7 +68,7 @@ class ClassContentData
             ])
             ->when(
                 $request->filled('disciplina'),
-                fn ($query) => $query->where(
+                fn($query) => $query->where(
                     'school_class_discipline_id',
                     (int) $request->query('disciplina'),
                 ),
@@ -73,9 +77,9 @@ class ClassContentData
                 $sideId = $user->student?->side_id;
 
                 $query->where(
-                    fn ($sub) => $sub
+                    fn($sub) => $sub
                         ->whereNull('side_id')
-                        ->when($sideId, fn ($inner) => $inner->orWhere('side_id', $sideId)),
+                        ->when($sideId, fn($inner) => $inner->orWhere('side_id', $sideId)),
                 );
             });
     }

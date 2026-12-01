@@ -37,10 +37,10 @@ class FirstAccessController extends Controller
 
         $verification = $this->verifications->current($user, 'first_access');
 
-        if ($verification && ! $verification->cancelled_at) {
+        if ($verification && !$verification->cancelled_at) {
             return view('auth.verify-code', [
-                'title' => 'Confirme seu e-mail',
-                'step' => 'Primeiro acesso: etapa 1 de 2',
+                'title' => 'Confirme seu email',
+                'step' => 'Primeiro acesso: Etapa 1 de 2',
                 'email' => $verification->email,
                 'intro' => "Enviamos um código de 6 dígitos para {$verification->email}. Digite-o abaixo para continuar.",
                 'introNone' => '',
@@ -76,7 +76,7 @@ class FirstAccessController extends Controller
                     'max:255',
                     Rule::unique('users', 'email')->ignore($user->id),
                     function ($attribute, $value, $fail) {
-                        if (! EmailDomainValidator::isValid($value, Role::Aluno)) {
+                        if (!EmailDomainValidator::isValid($value, Role::Aluno)) {
                             $fail('Use o seu e-mail institucional (@aluno.cps.sp.gov.br).');
                         }
                     },
@@ -91,12 +91,15 @@ class FirstAccessController extends Controller
 
         $this->verifications->send($user, $validated['email'], 'first_access');
 
-        return redirect()->route('first-access.email')
+        return redirect()
+            ->route('first-access.email')
             ->with('status', 'Código enviado. Confira sua caixa de entrada.');
     }
 
-    public function verifyEmail(Request $request, UserIdentifierService $identifierService): RedirectResponse
-    {
+    public function verifyEmail(
+        Request $request,
+        UserIdentifierService $identifierService,
+    ): RedirectResponse {
         $user = $request->user();
 
         if ($redirect = $this->wrongStep($user, 'email_pendente')) {
@@ -119,22 +122,26 @@ class FirstAccessController extends Controller
 
         try {
             DB::transaction(function () use ($user, $verification, $name, $identifier) {
-                $user->forceFill([
-                    'name' => $name,
-                    'identifier' => $identifier,
-                    'email' => $verification->email,
-                    'email_verified_at' => now(),
-                    'first_access_status' => 'senha_pendente',
-                ])->save();
+                $user
+                    ->forceFill([
+                        'name' => $name,
+                        'identifier' => $identifier,
+                        'email' => $verification->email,
+                        'email_verified_at' => now(),
+                        'first_access_status' => 'senha_pendente',
+                    ])
+                    ->save();
 
                 $verification->delete();
             });
         } catch (UniqueConstraintViolationException) {
             $verification->delete();
 
-            return redirect()->route('first-access.email')->withErrors([
-                'email' => 'Este e-mail já está em uso por outra conta.',
-            ]);
+            return redirect()
+                ->route('first-access.email')
+                ->withErrors([
+                    'email' => 'Este e-mail já está em uso por outra conta.',
+                ]);
         }
 
         $this->devices->trust($request, $user);
@@ -157,7 +164,8 @@ class FirstAccessController extends Controller
             $this->verifications->sendOrResend($user, $verification->email, 'first_access');
         }
 
-        return redirect()->route('first-access.email')
+        return redirect()
+            ->route('first-access.email')
             ->with('status', 'Código reenviado. Confira sua caixa de entrada.');
     }
 
@@ -205,10 +213,12 @@ class FirstAccessController extends Controller
             ]);
         }
 
-        $user->forceFill([
-            'password' => $request->input('password'),
-            'first_access_status' => 'concluido',
-        ])->save();
+        $user
+            ->forceFill([
+                'password' => $request->input('password'),
+                'first_access_status' => 'concluido',
+            ])
+            ->save();
 
         $request->session()->regenerate();
 
@@ -217,7 +227,7 @@ class FirstAccessController extends Controller
 
     private function wrongStep(User $user, string $expected): ?RedirectResponse
     {
-        if (! $user->isStudent()) {
+        if (!$user->isStudent()) {
             return redirect()->route('dashboard');
         }
 

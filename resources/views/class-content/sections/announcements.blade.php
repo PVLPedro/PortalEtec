@@ -1,45 +1,64 @@
-<div x-show="section == 'announcementsSection'" x-cloak class="flex flex-col gap-regular">
-    <div class="flex items-center justify-between gap-regular">
-        <h3 class="text-lg font-semibold">Comunicados</h3>
+@php
+    $announcements = $classContent['announcements'];
+    $canManage = $classContent['canManageAnnouncements'];
 
-        @if ($classContent['canManageAnnouncements'])
-            <a
-                href="{{ route('class.announcements.create', $schoolClass) }}"
-                class="rounded-small bg-accent px-regular py-small text-sm font-semibold text-white hover:bg-accent-hover"
-            >
-                + Novo comunicado
-            </a>
-        @endif
-    </div>
+    $create = $canManage
+        ? ['href' => route('class.announcements.create', $schoolClass), 'label' => 'Postar Comunicado', 'icon' => 'message-square-plus']
+        : null;
 
-    @forelse ($classContent['announcements'] as $announcement)
-        <article class="flex flex-col gap-small rounded-small border border-border p-regular">
-            <div class="flex flex-col">
-                <h4 class="font-semibold">{{ $announcement->title }}</h4>
-                <span class="text-xs">
-                    {{ $announcement->author?->name ?? 'Autor removido' }}
-                    &middot; {{ $announcement->created_at->format('d/m/Y H:i') }}
-                </span>
-            </div>
+    $search = $announcements->map(
+        fn ($item) => implode(' ', [$item->title, $item->body, $item->author?->name]),
+    );
+@endphp
 
-            <p class="text-sm whitespace-pre-line">{{ $announcement->body }}</p>
+<x-class-content.section id="announcementsSection" :items="$search">
+    <x-class-content.toolbar
+        title="Comunicados da Turma"
+        icon="search"
+        search-id="announcement-search"
+        placeholder="Pesquisar Comunicados (Título, Mensagem ou Autor)"
+        :create="$create"
+    />
 
-            @if ($classContent['canManageAnnouncements'])
-                <div class="flex flex-wrap items-start gap-regular">
-                    <a
-                        href="{{ route('class.announcements.edit', [$schoolClass, $announcement]) }}"
-                        class="text-sm underline"
-                    >
-                        Editar
-                    </a>
-                    @include ('class-content.partials.delete-form', [
-                        'action' => route('class.announcements.destroy', [$schoolClass, $announcement]),
-                        'label' => 'Excluir comunicado',
-                    ])
-                </div>
-            @endif
-        </article>
-    @empty
-        <p class="text-sm">Nenhum comunicado publicado ainda.</p>
-    @endforelse
-</div>
+    <x-class-content.pagination label="Comunicados" empty-text="Nenhum comunicado" />
+
+    <x-class-content.list
+        columns="grid-cols-[auto_1fr_auto_auto_auto]"
+        :headers="['', 'Comunicado', 'Data de Postagem', '', '']"
+        empty="Nenhum Comunicado publicado ainda."
+        no-results="Nenhum comunicado encontrado com os termos pesquisados."
+        :create="$create"
+    >
+        @foreach ($announcements as $announcement)
+            <x-class-content.list-row :index="$loop->index">
+                <x-class-content.icon-box :icon="$schoolClass->icon->code" />
+
+                <x-class-content.cell>
+                    {{ $announcement->title }}
+                    <x-slot name="secondary">
+                        <x-class-content.person :user="$announcement->author" />
+                    </x-slot>
+                </x-class-content.cell>
+
+                <x-class-content.cell>
+                    {{ $announcement->created_at->format('d/m/Y') }}
+                    <x-slot name="secondary">{{ $announcement->created_at->format('H\hi') }}</x-slot>
+                </x-class-content.cell>
+
+                <x-slot name="actions">
+                    <x-class-content.row-actions
+                        :can="$canManage"
+                        :edit="route('class.announcements.edit', [$schoolClass, $announcement])"
+                        :destroy="route('class.announcements.destroy', [$schoolClass, $announcement])"
+                        :name="'o comunicado ' . $announcement->title"
+                        label="Excluir comunicado"
+                    />
+                </x-slot>
+
+                <x-slot name="expansion">
+                    <p class="whitespace-pre-line text-text">{{ $announcement->body }}</p>
+                </x-slot>
+            </x-class-content.list-row>
+        @endforeach
+    </x-class-content.list>
+</x-class-content.section>

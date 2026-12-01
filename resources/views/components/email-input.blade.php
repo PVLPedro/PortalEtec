@@ -1,7 +1,8 @@
 @props (['domain' => 'worker'])
 
 @php
-    $resolvedDomain = \Illuminate\Support\Str::start(__('auth.domain.'.$domain), '@');
+    $domainKey = $domain === 'workerDomain' ? 'worker' : $domain;
+    $resolvedDomain = \Illuminate\Support\Str::start(__('auth.domain.'.$domainKey), '@');
 @endphp
 
 <div

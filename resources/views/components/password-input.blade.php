@@ -11,7 +11,7 @@
         }}
     >
         <x-slot name="icon">
-            <x-lucide-key class="shrink-0" />
+            <x-lucide-key-round class="shrink-0" />
         </x-slot>
     </x-text-input>
 

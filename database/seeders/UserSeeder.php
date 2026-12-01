@@ -44,7 +44,7 @@ class UserSeeder extends Seeder
                 : null;
 
             $user = User::unguarded(
-                fn () => User::create([
+                fn() => User::create([
                     'name' => $data['name'],
                     'identifier' => $identifier,
                     'email' => $data['email'],
@@ -69,6 +69,26 @@ class UserSeeder extends Seeder
         $siles = $this->verifiedUser($identifiers, 'siles@cps.sp.gov.br', 'password4', Role::Professor);
         $siles->etecs()->syncWithoutDetaching([$etec->id => ['role' => Role::Professor->value]]);
         $siles->teacher()->firstOrCreate([]);
+
+        if (! User::where('email', 'eliana@cps.sp.gov.br')->exists()) {
+            $eliana = User::unguarded(
+                fn() => User::create([
+                    'name' => 'ELIANA',
+                    'identifier' => $identifiers->generateIdentifier($identifiers->extractFirstName('ELIANA')),
+                    'email' => 'eliana@cps.sp.gov.br',
+                    'email_verified_at' => null,
+                    'password' => 'password',
+                    'initial_password' => 'password',
+                    'role' => Role::Professor,
+                    'first_access_status' => 'concluído',
+                ]),
+            );
+
+            $eliana->etecs()->syncWithoutDetaching([
+                $etec->id => ['role' => Role::Professor->value],
+            ]);
+            $eliana->teacher()->firstOrCreate([]);
+        }
 
         $coordinators = [
             ['email' => 'portaletec.sp@gmail.com', 'password' => 'PortalEtec@2026#Admin'],
@@ -106,7 +126,7 @@ class UserSeeder extends Seeder
         $identifier = $identifiers->generateIdentifier($firstName);
 
         return User::unguarded(
-            fn () => User::create([
+            fn() => User::create([
                 'name' => $name,
                 'identifier' => $identifier,
                 'email' => $email,

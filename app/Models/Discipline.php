@@ -21,4 +21,8 @@ class Discipline extends Model
             ->withPivot('teacher_id', 'side_id')
             ->withTimestamps();
     }
+    public function icon(): BelongsTo
+    {
+        return $this->belongsTo(Icon::class);
+    }
 }

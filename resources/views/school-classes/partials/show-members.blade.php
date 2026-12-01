@@ -62,17 +62,17 @@
                 (item.detail && item.detail.toLowerCase().includes(q))
             );
         },
-        get totalUsers() {
+        get totalItems() {
             return this.filteredItems.length;
         },
         get totalPages() {
-            return Math.max(1, Math.ceil(this.totalUsers / this.perPage));
+            return Math.max(1, Math.ceil(this.totalItems / this.perPage));
         },
         get rangeStart() {
-            return this.totalUsers === 0 ? 0 : (this.currentPage - 1) * this.perPage + 1;
+            return this.totalItems === 0 ? 0 : (this.currentPage - 1) * this.perPage + 1;
         },
         get rangeEnd() {
-            return Math.min(this.currentPage * this.perPage, this.totalUsers);
+            return Math.min(this.currentPage * this.perPage, this.totalItems);
         },
         setPerPage(value) {
             this.perPage = value;
@@ -123,7 +123,7 @@
                 <x-primary-button
                     type="button"
                     @click="addMembersModal = true"
-                    class="cursor-pointer bg-accent text-text-white hover:bg-accent-hover"
+                    class="bg-accent text-text-white hover:bg-accent-hover"
                 >
                     <x-lucide-user-plus />
                     <span>Adicionar Membros</span>
@@ -140,79 +140,7 @@
         @endif
     </div>
 
-    <div class="flex flex-col items-center justify-center gap-small">
-        <span class="flex items-center gap-smaller text-sm/tight font-medium">
-            Páginas
-            <x-dot />
-            <span
-                x-text="
-                    totalUsers === 0
-                        ? 'Nenhum membro'
-                        : `Exibindo ${rangeStart}-${rangeEnd} de ${totalUsers} Membros`
-                "
-            ></span>
-            <x-dot />
-            <span class="flex items-center gap-smaller">
-                <button
-                    type="button"
-                    class="flex size-8 items-center justify-center rounded-small font-semibold"
-                    x-bind:class="
-                        perPage === 10
-                            ? 'bg-(--color-school-class) text-text-white'
-                            : 'bg-bg-primary text-text hover:bg-bg-primary-hover'
-                    "
-                    @click="setPerPage(10)"
-                >
-                    10
-                </button>
-                <button
-                    type="button"
-                    class="flex size-8 items-center justify-center rounded-small font-semibold"
-                    x-bind:class="
-                        perPage === 20
-                            ? 'bg-(--color-school-class) text-text-white'
-                            : 'bg-bg-primary text-text hover:bg-bg-primary-hover'
-                    "
-                    @click="setPerPage(20)"
-                >
-                    20
-                </button>
-            </span>
-        </span>
-
-        <div class="flex items-center justify-center gap-small">
-            <button
-                type="button"
-                class="flex size-8 items-center justify-center rounded-small bg-bg-primary text-text hover:bg-bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-bg-primary"
-                @click="prevPage()"
-                x-bind:disabled="currentPage === 1"
-            >
-                <x-lucide-chevron-left class="size-4" />
-            </button>
-
-            <template x-for="page in totalPages" :key="page">
-                <span
-                    class="flex size-8 cursor-pointer items-center justify-center rounded-small p-regular text-sm/tight font-medium"
-                    x-bind:class="
-                        page === currentPage
-                            ? 'bg-(--color-school-class) font-semibold text-text-white'
-                            : 'bg-bg-primary text-text hover:bg-bg-primary-hover'
-                    "
-                    x-text="page"
-                    @click="goToPage(page)"
-                ></span>
-            </template>
-
-            <button
-                type="button"
-                class="flex size-8 items-center justify-center rounded-small bg-bg-primary text-text hover:bg-bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-bg-primary"
-                @click="nextPage()"
-                x-bind:disabled="currentPage === totalPages"
-            >
-                <x-lucide-chevron-right class="size-4" />
-            </button>
-        </div>
-    </div>
+    <x-class-content.pagination label="Membros" empty-text="Nenhum membro" />
 
     <div
         class="relative grid size-full max-h-200 grid-cols-[auto_1fr_repeat(3,auto)] rounded-regular border border-border"
@@ -303,7 +231,7 @@
                         Cargo
                     </x-slot>
                     <x-slot name="secondary">
-                        RM
+                        RM / E-mail
                     </x-slot>
                 </x-card-text>
             </span>
@@ -352,17 +280,13 @@
                     >
                         <x-card-text>
                             <x-slot name="primary">
-                                <span class="flex items-center gap-1.5">
-                                    <span>{{ $user->name }}</span>
-                                    @if ($user->identifier)
-                                        <span
-                                            class="rounded bg-bg-primary px-1.5 py-0.5 font-mono text-xs text-secondary"
-                                            >#{{ $user->identifier }}</span
-                                        >
-                                    @endif
-                                </span>
+                                {{ $user->name }}
+                                @if ($user->identifier)
+                                    <x-tag class="text-xs">#{{ $user->identifier }}</x-tag>
+                                @endif
+
                                 <x-dot />
-                                <span class="capitalize">{{ $user->role->value }}</span>
+                                {{ $user->role->value }}
                             </x-slot>
                             <x-slot name="secondary">
                                 {{ $membro['secondary'] }}
@@ -402,20 +326,18 @@
             <div class="col-span-full flex items-center gap-regular p-regular">
                 <p class="text-secondary">Nenhum Membro na Turma ainda.</p>
                 @if (auth()->user()->role === \App\Enums\Role::Coordenador)
-                    <button
-                        type="button"
-                        @click="addMembersModal = true"
-                        class="flex items-center gap-smaller font-semibold text-accent hover:underline"
-                    >
-                        <span>Adicionar Membros</span>
-                        <x-lucide-square-arrow-out-up-right class="size-4 stroke-3" />
-                    </button>
+                    <x-form-link href="#" @click.prevent="addMembersModal = true">
+                        Adicionar Membros
+                        <x-slot name="icon">
+                            <x-lucide-square-arrow-out-up-right class="size-4 stroke-3" />
+                        </x-slot>
+                    </x-form-link>
                 @endif
             </div>
         @endforelse
 
         <div
-            x-show="totalUsers === 0 && items.length > 0"
+            x-show="totalItems === 0 && items.length > 0"
             x-cloak
             class="col-span-full flex items-center gap-regular p-regular"
         >

@@ -4,7 +4,7 @@
     <div class="flex w-full flex-col gap-regular *:flex-1">
         <x-form-text>
             Etapa 2 de 2: Defina a sua nova senha
-            <x-lucide-key />
+            <x-lucide-key-round />
         </x-form-text>
     </div>
 
