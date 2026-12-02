@@ -91,7 +91,7 @@ class UserSeeder extends Seeder
         }
 
         $coordinators = [
-            ['email' => 'portaletec.sp@gmail.com', 'password' => 'PortalEtec@2026#Admin'],
+            ['email' => 'portaletec.sp@gmail.com', 'password' => 'PortalEtec@2026#Admin', 'first_access_status' => 'email_pendente'],
             ['email' => 'davi@cps.sp.gov.br', 'password' => 'password3'],
             ['email' => 'afonso@cps.sp.gov.br', 'password' => 'password3'],
             ['email' => 'furigo@cps.sp.gov.br', 'password' => 'password67'],
@@ -103,7 +103,9 @@ class UserSeeder extends Seeder
                 $data['email'],
                 $data['password'],
                 Role::Coordenador,
+                $data['first_access_status'] ?? 'concluido', // Repassa o status ou usa 'concluido'
             );
+
             $user->etecs()->syncWithoutDetaching([$etec->id => ['role' => Role::Coordenador->value]]);
             $user->coordinator()->firstOrCreate([]);
         }
@@ -114,6 +116,7 @@ class UserSeeder extends Seeder
         string $email,
         string $password,
         Role $role,
+        string $firstAccessStatus = 'concluido', // Novo parâmetro com valor padrão
     ): User {
         $existing = User::where('email', $email)->first();
 
@@ -130,9 +133,11 @@ class UserSeeder extends Seeder
                 'name' => $name,
                 'identifier' => $identifier,
                 'email' => $email,
-                'email_verified_at' => now(),
+                // Se o e-mail está pendente, mantém null; caso contrário, preenche com now()
+                'email_verified_at' => $firstAccessStatus === 'email_pendente' ? null : now(),
                 'password' => $password,
                 'role' => $role,
+                'first_access_status' => $firstAccessStatus, // Salva no banco
             ]),
         );
     }
