@@ -327,7 +327,7 @@
                             @if ($isPreviewable)
                                 <x-class-content.cell
                                     href="#"
-                                    x-on:click.prevent=""
+                                    x-on:click.prevent.stop="$dispatch('open-file', { url: @js($previewUrl), downloadUrl: @js($downloadUrl), name: @js($file->original_name), type: @js($previewType) })"
                                 >
                                     {{ $file->original_name }}
                                     <x-slot name="secondary">

@@ -1,3 +1,4 @@
+<template x-teleport="body">
 <div
     x-data="{
         open: false,
@@ -36,11 +37,11 @@
     @keydown.escape.window="if (open) closeViewer()"
     x-show="open"
     x-cloak
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 backdrop-blur-xs sm:p-4"
+    class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs sm:p-6"
 >
     <div
         @click.outside="closeViewer()"
-        class="flex h-[95vh] w-full max-w-[96vw] flex-col overflow-hidden rounded-regular border border-border bg-bg-secondary shadow-2xl"
+        class="flex h-[85vh] w-full max-w-6xl flex-col overflow-hidden rounded-regular border border-border bg-bg-secondary shadow-2xl"
     >
         <div class="flex flex-wrap items-center justify-between gap-small border-b border-border bg-bg-primary px-regular py-small">
             <div class="flex min-w-0 flex-1 items-center gap-small">
@@ -131,3 +132,4 @@
         </div>
     </div>
 </div>
+</template>
