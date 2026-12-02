@@ -3,6 +3,7 @@
     $studentIds = $schoolClass->students->pluck('user_id')->values();
 
     $members = $schoolClass->teachers
+        ->unique('id')
         ->map(fn($teacher) => ['user' => $teacher, 'matricula' => null, 'detail' => $teacher->email])
         ->concat(
             $schoolClass->students->map(

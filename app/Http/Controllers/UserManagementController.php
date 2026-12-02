@@ -16,6 +16,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class UserManagementController extends Controller
@@ -119,25 +120,12 @@ class UserManagementController extends Controller
         $etec = auth()->user()->activeEtec();
 
         $rules = [
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'unique:users,email,'.$user->id],
             'role' => ['sometimes', 'in:aluno,professor,coordenador'],
             'side_id' => ['nullable', 'exists:sides,id'],
+            'password' => ['nullable', Password::defaults(), 'confirmed'],
         ];
 
         if ($user->isStudent()) {
-            // Aluno cadastrado em lote não tem e-mail: ele é opcional, mas se vier precisa ser válido.
-            $rules['email'] = [
-                'nullable',
-                'email',
-                'unique:users,email,'.$user->id,
-                function ($attribute, $value, $fail) {
-                    if (! EmailDomainValidator::isValid($value, Role::Aluno)) {
-                        $fail('Use o e-mail institucional do aluno.');
-                    }
-                },
-            ];
-
             $rules['school_class_id'] = [
                 'nullable',
                 Rule::exists('school_classes', 'id')->where('etec_id', $etec?->id),
@@ -146,11 +134,15 @@ class UserManagementController extends Controller
 
         $validated = $request->validate($rules);
 
-        $user->update(
-            collect($validated)
-                ->only(['name', 'email', 'role'])
-                ->all(),
-        );
+        $userUpdates = collect($validated)->only(['role'])->all();
+
+        if (! empty($validated['password'])) {
+            $userUpdates['password'] = Hash::make($validated['password']);
+        }
+
+        if ($userUpdates) {
+            $user->update($userUpdates);
+        }
 
         if ($user->isStudent()) {
             $changes = [];

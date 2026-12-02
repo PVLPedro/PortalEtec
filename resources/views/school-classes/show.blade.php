@@ -647,7 +647,7 @@
                     {{
                         trans_choice(
                             '{0} Nenhum membro|{1} :count membro|[2,*] :count membros',
-                            $schoolClass->teachers->count() + $schoolClass->students->count(),
+                            $schoolClass->teachers->unique('id')->count() + $schoolClass->students->count(),
                         )
                     }}
                 </button>

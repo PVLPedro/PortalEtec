@@ -8,7 +8,7 @@
 --}}
 <div
     x-show="isItemVisible({{ $index }})"
-    class="col-span-full grid grid-cols-subgrid border-t border-t-border"
+    {{ $attributes->class('col-span-full grid grid-cols-subgrid border-t border-t-border') }}
 >
     <div class="group col-span-full grid grid-cols-subgrid items-center gap-smaller p-smaller">
         {{ $slot }}

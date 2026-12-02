@@ -66,9 +66,13 @@ class Activity extends Model
     public function destroyWithFiles(): void
     {
         $paths = $this->files()->pluck('path')->all();
+        $submissionPaths = ActivityStudentFile::whereHas(
+            'activityStudent',
+            fn ($query) => $query->where('activity_id', $this->id),
+        )->pluck('path')->all();
 
         DB::transaction(fn () => $this->delete());
 
-        Storage::disk(ActivityFile::DISK)->delete($paths);
+        Storage::disk(ActivityFile::DISK)->delete(array_merge($paths, $submissionPaths));
     }
 }
