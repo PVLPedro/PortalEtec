@@ -105,8 +105,6 @@ Route::middleware('auth')->group(function () {
 
     Route::post('confirmar-senha', [ConfirmablePasswordController::class, 'store']);
 
-    // Route::put('senha', [PasswordController::class, 'update'])->name('password.update');
-
     Route::post('sair', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 });
 
