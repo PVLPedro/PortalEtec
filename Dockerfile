@@ -1,9 +1,21 @@
+# Etapa 1: Compila os assets do front-end (Vite / Tailwind)
+FROM node:22-alpine AS frontend
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# Etapa 2: Servidor PHP 8.5 + Nginx
 FROM serversideup/php:8.5-fpm-nginx
 
 USER root
 
 # Copia os arquivos do projeto para o servidor web
 COPY --chown=www-data:www-data . /var/www/html
+
+# Copia a pasta public/build já compilada da Etapa 1
+COPY --from=frontend --chown=www-data:www-data /app/public/build /var/www/html/public/build
 
 # Coloca o seu script de deploy na pasta oficial de inicialização da imagem
 COPY --chown=root:root scripts/00-laravel-deploy.sh /etc/entrypoint.d/99-laravel-deploy.sh
