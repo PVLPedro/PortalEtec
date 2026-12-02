@@ -1,25 +1,22 @@
-FROM richarvey/nginx-php-fpm:3.1.6
+FROM serversideup/php:8.5-fpm-nginx
 
-# Copia todos os arquivos do seu projeto para o container
-COPY . .
+# Muda para root para instalar dependências e ajustar permissões
+USER root
 
-# Garante permissão de execução ao script de deploy
-RUN chmod +x scripts/00-laravel-deploy.sh
+# Copia os arquivos do projeto para o servidor web
+COPY --chown=www-data:www-data . /var/www/html
 
-# Configurações da imagem para apontar o servidor para a pasta /public do Laravel
-ENV SKIP_COMPOSER 1
-ENV WEBROOT /var/www/html/public
-ENV PHP_ERRORS_STDERR 1
-ENV RUN_SCRIPTS 1
-ENV REAL_IP_HEADER 1
+# Garante permissão de execução ao seu script de deploy
+RUN chmod +x /var/www/html/scripts/00-laravel-deploy.sh
 
-# Configurações de ambiente do Laravel
-ENV APP_ENV production
-ENV APP_DEBUG false
-ENV LOG_CHANNEL stderr
+# Configura a Render para se comunicar na porta 8080 (padrão da imagem)
+ENV NGINX_HTTP_PORT=8080
+ENV APP_ENV=production
+ENV APP_DEBUG=false
+ENV LOG_CHANNEL=stderr
 
-# Permite que o Composer execute sem restrições de usuário root
-ENV COMPOSER_ALLOW_SUPERUSER 1
+# Volta para o usuário seguro padrão da imagem
+USER www-data
 
-# Inicia o Nginx e o PHP-FPM
-CMD ["/start.sh"]
+# Executa o seu script de deploy e inicia o Nginx + PHP-FPM
+CMD ["sh", "-c", "/var/www/html/scripts/00-laravel-deploy.sh && /init"]
