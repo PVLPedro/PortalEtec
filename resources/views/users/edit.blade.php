@@ -15,11 +15,10 @@
                     <div class="mt-1 flex items-center gap-2">
                         <x-text-input
                             id="name"
-                            name="name"
                             type="text"
-                            class="block w-full"
-                            :value="old('name', $user->name)"
-                            required
+                            class="block w-full bg-gray-100 text-gray-600"
+                            :value="$user->name"
+                            disabled
                         />
                         @if ($user->identifier)
                             <span
@@ -28,14 +27,13 @@
                             >
                         @endif
                     </div>
-                    <x-input-error :messages="$errors->get('name')" class="mt-2" />
 
                     @if ($user->isStudent())
                         <x-input-label for="rm" value="RM" class="mt-4" />
                         <x-text-input
                             id="rm"
                             type="text"
-                            class="mt-1 block w-full"
+                            class="mt-1 block w-full bg-gray-100 text-gray-600"
                             :value="$rm"
                             disabled
                         />
@@ -66,29 +64,26 @@
 
                         <x-input-label
                             for="email"
-                            value="E-mail institucional (opcional)"
+                            value="E-mail institucional"
                             class="mt-4"
                         />
                         <x-text-input
                             id="email"
-                            name="email"
                             type="email"
-                            class="mt-1 block w-full"
-                            :value="old('email', $user->email)"
-                            placeholder="nome@aluno.cps.sp.gov.br"
+                            class="mt-1 block w-full bg-gray-100 text-gray-600"
+                            :value="$user->email ?: 'Não informado'"
+                            disabled
                         />
                     @else
                         <x-input-label for="email" value="E-mail" class="mt-4" />
                         <x-text-input
                             id="email"
-                            name="email"
                             type="email"
-                            class="mt-1 block w-full"
-                            :value="old('email', $user->email)"
-                            required
+                            class="mt-1 block w-full bg-gray-100 text-gray-600"
+                            :value="$user->email"
+                            disabled
                         />
                     @endif
-                    <x-input-error :messages="$errors->get('email')" class="mt-2" />
 
                     @if ($user->isStudent())
                         <x-input-label for="side_id" value="Lado" class="mt-4" />
@@ -114,6 +109,26 @@
                         </select>
                         <x-input-error :messages="$errors->get('side_id')" class="mt-2" />
                     @endif
+
+                    <x-input-label for="new_password" value="Nova senha (opcional)" class="mt-4" />
+                    <x-text-input
+                        id="new_password"
+                        name="password"
+                        type="password"
+                        class="mt-1 block w-full"
+                        autocomplete="new-password"
+                    />
+                    <x-input-error :messages="$errors->get('password')" class="mt-2" />
+
+                    <x-input-label for="new_password_confirmation" value="Confirmar nova senha" class="mt-4" />
+                    <x-text-input
+                        id="new_password_confirmation"
+                        name="password_confirmation"
+                        type="password"
+                        class="mt-1 block w-full"
+                        autocomplete="new-password"
+                    />
+                    <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
 
                     <x-primary-button class="mt-6">Salvar</x-primary-button>
                 </form>

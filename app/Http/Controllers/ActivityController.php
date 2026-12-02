@@ -119,14 +119,50 @@ class ActivityController extends Controller
             'author',
             'side',
             'files',
+            'comments' => fn ($query) => $query->with('user')->latest(),
         ]);
 
-        $manageable = ClassAccess::manageableClassDisciplines($request->user(), $schoolClass);
+        $user = $request->user();
+        $manageable = ClassAccess::manageableClassDisciplines($user, $schoolClass);
+        $canManage = $manageable->contains('id', $activity->school_class_discipline_id);
+
+        $studentSubmission = null;
+        $submissions = collect();
+        $eligibleStudents = collect();
+
+        if (! $activity->isMaterial()) {
+            if ($user->isStudent() && $user->student) {
+                $studentSubmission = $activity->activityStudents()
+                    ->with(['status', 'files'])
+                    ->where('student_id', $user->student->id)
+                    ->first();
+            }
+
+            if ($canManage) {
+                $eligibleStudents = $schoolClass->students()
+                    ->with(['user', 'side'])
+                    ->when(
+                        $activity->side_id !== null,
+                        fn ($query) => $query->where('side_id', $activity->side_id),
+                    )
+                    ->get()
+                    ->sortBy(fn ($student) => $student->user?->name ?? '')
+                    ->values();
+
+                $submissions = $activity->activityStudents()
+                    ->with(['status', 'files'])
+                    ->get()
+                    ->keyBy('student_id');
+            }
+        }
 
         return view('class-content.activities.show', [
             'schoolClass' => $schoolClass,
             'activity' => $activity,
-            'canManage' => $manageable->contains('id', $activity->school_class_discipline_id),
+            'canManage' => $canManage,
+            'studentSubmission' => $studentSubmission,
+            'eligibleStudents' => $eligibleStudents,
+            'submissions' => $submissions,
         ]);
     }
 
@@ -231,6 +267,24 @@ class ActivityController extends Controller
         abort_unless(Storage::disk(ActivityFile::DISK)->exists($file->path), 404);
 
         return Storage::disk(ActivityFile::DISK)->download($file->path, $file->original_name);
+    }
+
+    public function preview(Request $request, ActivityFile $file): StreamedResponse
+    {
+        $activity = $file->activity()->with('schoolClassDiscipline.schoolClass')->firstOrFail();
+
+        abort_unless(ClassAccess::canViewActivity($request->user(), $activity), 403);
+        abort_unless($file->isPreviewable(), 404);
+        abort_unless(Storage::disk(ActivityFile::DISK)->exists($file->path), 404);
+
+        $contentType = $file->isPdf()
+            ? 'application/pdf'
+            : ($file->mime ?: 'application/octet-stream');
+
+        return Storage::disk(ActivityFile::DISK)->response($file->path, $file->original_name, [
+            'Content-Type' => $contentType,
+            'Content-Disposition' => 'inline; filename="' . addslashes($file->original_name) . '"',
+        ]);
     }
 
     private function canEnter(User $user, SchoolClass $schoolClass): bool
