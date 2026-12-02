@@ -12,7 +12,7 @@ use Illuminate\Database\Seeder;
  *
  * Rodar isolado: php artisan db:seed --class=CoordinatorAuthorizationCodeSeeder
  */
-class CoordinatorAuthorizationCodeSeeder extends Seeder
+class CodeSeeder extends Seeder
 {
     public function run(): void
     {
