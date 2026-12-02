@@ -80,7 +80,7 @@ class UserSeeder extends Seeder
                     'password' => 'password',
                     'initial_password' => 'password',
                     'role' => Role::Professor,
-                    'first_access_status' => 'concluído',
+                    'first_access_status' => 'concluido',
                 ]),
             );
 

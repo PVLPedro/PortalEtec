@@ -3,10 +3,12 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
+use Database\Seeders\Concerns\SyncsRows;
 
 class CourseSeeder extends Seeder
 {
+    use SyncsRows;
+
     public function run(): void
     {
         $courses = [
@@ -245,8 +247,6 @@ class CourseSeeder extends Seeder
             ['initialism' => 'ZOOT', 'name' => 'Zootecnia', 'icon_id' => 16],
         ];
 
-        foreach (array_chunk($courses, 100) as $chunk) {
-            DB::table('courses')->insert($chunk);
-        }
+        $this->syncRows('courses', 'initialism', $courses, timestamps: false);
     }
 }

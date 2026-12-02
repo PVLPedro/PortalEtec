@@ -3,10 +3,12 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
+use Database\Seeders\Concerns\SyncsRows;
 
 class ColorSeeder extends Seeder
 {
+    use SyncsRows;
+
     /**
      * Run the database seeds.
      */
@@ -29,19 +31,6 @@ class ColorSeeder extends Seeder
             ['name' => 'Cinza', 'code' => 'gray'],
         ];
 
-        $now = now();
-
-        $rows = array_map(function ($color) use ($now) {
-            return [
-                'name' => $color['name'],
-                'code' => $color['code'],
-                'created_at' => $now,
-                'updated_at' => $now,
-            ];
-        }, $colors);
-
-        foreach (array_chunk($rows, 100) as $chunk) {
-            DB::table('colors')->insert($chunk);
-        }
+        $this->syncRows('colors', 'code', $colors);
     }
 }

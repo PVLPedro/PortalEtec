@@ -3,10 +3,12 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
+use Database\Seeders\Concerns\SyncsRows;
 
 class IconSeeder extends Seeder
 {
+    use SyncsRows;
+
     /**
      * Run the database seeds.
      */
@@ -52,20 +54,6 @@ class IconSeeder extends Seeder
             ['id' => 36, 'name' => 'Educação Física', 'code' => 'sport-shoe'],
         ];
 
-        $now = now();
-
-        $rows = array_map(function ($icon) use ($now) {
-            return [
-                'id' => $icon['id'],
-                'name' => $icon['name'],
-                'code' => $icon['code'],
-                'created_at' => $now,
-                'updated_at' => $now,
-            ];
-        }, $icons);
-
-        foreach (array_chunk($rows, 100) as $chunk) {
-            DB::table('icons')->insert($chunk);
-        }
+        $this->syncRows('icons', 'id', $icons);
     }
 }

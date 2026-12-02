@@ -15,8 +15,7 @@ class ShiftSeeder extends Seeder
         $shifts = [['name' => 'Manhã'], ['name' => 'Tarde'], ['name' => 'Noite']];
 
         foreach ($shifts as $shift) {
-            Shift::create($shift);
-            // DB::table('shifts')->insert($shift);
+            Shift::firstOrCreate($shift);
         }
     }
 }

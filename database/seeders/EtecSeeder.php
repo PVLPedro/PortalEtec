@@ -3,10 +3,12 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
+use Database\Seeders\Concerns\SyncsRows;
 
 class EtecSeeder extends Seeder
 {
+    use SyncsRows;
+
     public function run(): void
     {
         $etecs = [
@@ -211,7 +213,7 @@ class EtecSeeder extends Seeder
             ['code' => 247, 'name' => 'Etec Mandaqui (Mandaqui)'],
             ['code' => 248, 'name' => 'Etec de Cerquilho'],
             ['code' => 249, 'name' => 'Etec de Itaquaquecetuba'],
-            ['code' => 252, 'name' => 'Etec Prof. Adolpho Arruda Mello '],
+            ['code' => 252, 'name' => 'Etec Prof. Adolpho Arruda Mello'],
             ['code' => 253, 'name' => 'Etec Jornalista Roberto Marinho (Brooklin)'],
             [
                 'code' => 254,
@@ -247,19 +249,6 @@ class EtecSeeder extends Seeder
             ['code' => 314, 'name' => 'Etec Vereador Valdivino Antônio Marcusso'],
         ];
 
-        $now = now();
-
-        $rows = array_map(function ($etec) use ($now) {
-            return [
-                'code' => $etec['code'],
-                'name' => $etec['name'],
-                'created_at' => $now,
-                'updated_at' => $now,
-            ];
-        }, $etecs);
-
-        foreach (array_chunk($rows, 100) as $chunk) {
-            DB::table('etecs')->insert($chunk);
-        }
+        $this->syncRows('etecs', 'code', $etecs);
     }
 }

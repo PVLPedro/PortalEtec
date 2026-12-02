@@ -23,8 +23,7 @@ class GradeSeeder extends Seeder
         ];
 
         foreach ($grades as $grade) {
-            Grade::create($grade);
-            // DB::table('grades')->insert($grade);
+            Grade::firstOrCreate($grade);
         }
     }
 }

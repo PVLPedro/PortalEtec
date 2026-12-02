@@ -33,7 +33,7 @@ Route::middleware(['auth', 'account.ready'])->group(function () {
     );
 
     Route::get('/perfil', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::put('/senha', [PasswordController::class, 'update'])->name('password.update');
+    Route::put('/senha', [PasswordController::class, 'update'])->name('user-password.update');
 
     Route::get('/turmas', [SchoolClassController::class, 'index'])->name('school-classes.index');
     Route::get('/minha-turma', [SchoolClassController::class, 'mine'])

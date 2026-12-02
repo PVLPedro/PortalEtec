@@ -40,30 +40,42 @@ class ClassContentSeeder extends Seeder
 
         $siles = User::where('email', 'siles@cps.sp.gov.br')->first();
 
-        Announcement::create([
-            'school_class_id' => $schoolClass->id,
-            'author_id' => $siles?->id,
-            'title' => 'Bem-vindos!',
-            'body' => 'Este é um comunicado de exemplo para a turma.',
-        ]);
+        Announcement::firstOrCreate(
+            [
+                'school_class_id' => $schoolClass->id,
+                'title' => 'Bem-vindos!',
+            ],
+            [
+                'author_id' => $siles?->id,
+                'body' => 'Este é um comunicado de exemplo para a turma.',
+            ],
+        );
 
-        Activity::create([
-            'school_class_discipline_id' => $math->id,
-            'author_id' => $siles?->id,
-            'title' => 'Lista de exercícios 1',
-            'description' => 'Resolver os exercícios da página 10.',
-            'deadline' => now()->addWeek(),
-            'comments_enabled' => true,
-        ]);
+        Activity::firstOrCreate(
+            [
+                'school_class_discipline_id' => $math->id,
+                'title' => 'Lista de exercícios 1',
+            ],
+            [
+                'author_id' => $siles?->id,
+                'description' => 'Resolver os exercícios da página 10.',
+                'deadline' => now()->addWeek(),
+                'comments_enabled' => true,
+            ],
+        );
 
-        Activity::create([
-            'school_class_discipline_id' => $math->id,
-            'author_id' => $siles?->id,
-            'side_id' => Side::where('name', 'Turma A')->value('id'),
-            'title' => 'Atividade só da Turma A',
-            'description' => 'Visível apenas para alunos do lado A.',
-            'deadline' => now()->addDays(3),
-            'comments_enabled' => false,
-        ]);
+        Activity::firstOrCreate(
+            [
+                'school_class_discipline_id' => $math->id,
+                'title' => 'Atividade só da Turma A',
+            ],
+            [
+                'author_id' => $siles?->id,
+                'side_id' => Side::where('name', 'Turma A')->value('id'),
+                'description' => 'Visível apenas para alunos do lado A.',
+                'deadline' => now()->addDays(3),
+                'comments_enabled' => false,
+            ],
+        );
     }
 }
