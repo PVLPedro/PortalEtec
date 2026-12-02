@@ -51,5 +51,31 @@ trait SyncsRows
                 DB::table($table)->insert($chunk);
             }
         });
+
+        // Ao inserir ids explícitos, o PostgreSQL não avança a sequence sozinho.
+        if ($key === 'id') {
+            $this->resetSequence($table);
+        }
+    }
+
+    /**
+     * PostgreSQL: alinha a sequence da coluna ao maior valor existente,
+     * para que o próximo create() não tente reutilizar um id já inserido.
+     * Em outros bancos não faz nada.
+     */
+    protected function resetSequence(string $table, string $column = 'id'): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
+        DB::statement(
+            "SELECT setval(
+                pg_get_serial_sequence(?, ?),
+                COALESCE((SELECT MAX(\"{$column}\") FROM \"{$table}\"), 1),
+                (SELECT COUNT(*) > 0 FROM \"{$table}\")
+            )",
+            [$table, $column],
+        );
     }
 }
