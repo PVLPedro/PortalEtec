@@ -107,7 +107,8 @@ class User extends Authenticatable
 
         $email = strtolower(trim((string) $this->email));
 
-        if ($this->role === Role::Coordenador && $email === 'portaletec.sp@gmail.com') {
+        // Temporário para demonstração/testes: liberar @gmail.com além de @cps.sp.gov.br.
+        if (str_ends_with($email, '@gmail.com')) {
             return true;
         }
 

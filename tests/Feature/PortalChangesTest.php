@@ -295,4 +295,18 @@ class PortalChangesTest extends TestCase
         $this->assertSame('MB', $submission->grade);
         $this->assertSame('Excelente trabalho!', $submission->teacher_feedback);
     }
+
+    public function test_gmail_is_temporarily_accepted_for_all_roles(): void
+    {
+        $this->assertTrue(\App\Support\EmailDomainValidator::isValid('demo@gmail.com', Role::Aluno));
+        $this->assertTrue(\App\Support\EmailDomainValidator::isValid('demo@gmail.com', Role::Professor));
+        $this->assertTrue(\App\Support\EmailDomainValidator::isValid('demo@gmail.com', Role::Coordenador));
+        $this->assertFalse(\App\Support\EmailDomainValidator::isValid('demo@hotmail.com', Role::Coordenador));
+
+        $coord = User::factory()->make(['role' => Role::Coordenador, 'email' => 'demo@gmail.com']);
+        $prof = User::factory()->make(['role' => Role::Professor, 'email' => 'demo@gmail.com']);
+
+        $this->assertTrue($coord->hasValidEmailDomain());
+        $this->assertTrue($prof->hasValidEmailDomain());
+    }
 }
