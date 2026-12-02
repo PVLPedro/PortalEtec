@@ -3,11 +3,17 @@
     $canManage = $classContent['canManageDisciplines'];
 
     $create = $canManage
-        ? ['href' => route('class.disciplines.create', $schoolClass), 'label' => 'Criar Disciplina', 'icon' => 'book-plus']
+        ? [
+            'href' => route('class.disciplines.create', $schoolClass),
+            'label' => 'Criar Disciplina',
+            'icon' => 'book-plus',
+        ]
         : null;
 
     $search = $disciplines->map(
-        fn ($item) => $item->discipline->name . ' ' . $classContent['disciplineTeachers'][$item->id]->pluck('name')->implode(' '),
+        fn($item) => $item->discipline->name .
+            ' ' .
+            $classContent['disciplineTeachers'][$item->id]->pluck('name')->implode(' '),
     );
 @endphp
 
@@ -45,12 +51,21 @@
                 >
                     {{ $item->discipline->name }}
                     <x-slot name="secondary">
-                        {{ $item->isCourseDiscipline() ? 'Disciplina de curso' : 'Base Nacional' }}
+                        {{
+                            $item->isCourseDiscipline()
+                                ? 'Disciplina de curso'
+                                : 'Base Nacional'
+                        }}
                     </x-slot>
                 </x-class-content.cell>
 
                 <x-class-content.cell class="text-secondary">
-                    {{ trans_choice('{0} Nenhum professor|{1} :count professor|[2,*] :count professores', $teachers->count()) }}
+                    {{
+                        trans_choice(
+                            '{0} Nenhum professor|{1} :count professor|[2,*] :count professores',
+                            $teachers->count(),
+                        )
+                    }}
                 </x-class-content.cell>
 
                 <x-slot name="actions">
@@ -65,18 +80,24 @@
 
                 <x-slot name="expansion">
                     <div class="flex flex-col gap-small">
-                        <x-secondary-text>Professores e lados</x-secondary-text>
-                        <div class="flex flex-wrap items-center gap-small">
-                            @forelse ($teachers as $teacher)
-                                <x-class-content.chip icon="user">
-                                    <x-class-content.person :user="$teacher" />
-                                    <x-dot />
-                                    {{ $teacher->side_id ? $classContent['sideNames'][$teacher->side_id] ?? '' : 'Todos os Lados' }}
-                                </x-class-content.chip>
-                            @empty
-                                <x-secondary-text>Nenhum professor vinculado.</x-secondary-text>
-                            @endforelse
-                        </div>
+                        @if ($teachers)
+                            <x-secondary-text>Professores vinculados</x-secondary-text>
+                            <div class="flex flex-wrap items-center gap-small">
+                                @foreach ($teachers as $teacher)
+                                    <x-class-content.chip icon="user">
+                                        <x-class-content.person :user="$teacher" />
+                                        <x-dot />
+                                        {{
+                                            $teacher->side_id
+                                                ? $classContent['sideNames'][$teacher->side_id] ?? ''
+                                                : 'Todos os Lados'
+                                        }}
+                                    </x-class-content.chip>
+                                @endforeach
+                            </div>
+                        @else
+                            <x-secondary-text>Nenhum professor vinculado.</x-secondary-text>
+                        @endif
                     </div>
                 </x-slot>
             </x-class-content.list-row>

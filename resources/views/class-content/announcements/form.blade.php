@@ -5,28 +5,30 @@
 >
     <form
         method="POST"
+        id="announcement-form"
         action="{{ $announcement ? route('class.announcements.update', [$schoolClass, $announcement]) : route('class.announcements.store', $schoolClass) }}"
-        class="flex max-w-xl flex-col gap-regular"
+        class="flex flex-col gap-larger *:space-y-small"
     >
         @csrf
         @if ($announcement)
             @method ('PUT')
         @endif
 
+        {{-- Título --}}
         <div class="flex flex-col gap-smaller">
             <x-input-label for="title"> Título </x-input-label>
-            <input
+            <x-text-input
                 id="title"
                 type="text"
                 name="title"
                 maxlength="120"
                 required
                 value="{{ old('title', $announcement?->title) }}"
-                class="flex w-full items-center gap-small rounded-small border border-border p-small text-text"
             />
             <x-input-error :messages="$errors->get('title')" />
         </div>
 
+        {{-- Mensagem --}}
         <div class="flex flex-col gap-smaller">
             <x-input-label for="body"> Mensagem </x-input-label>
             <textarea
@@ -35,13 +37,13 @@
                 rows="6"
                 maxlength="5000"
                 required
-                class="flex w-full items-center gap-small rounded-small border border-border p-small text-text"
+                class="flex h-64 w-full resize-none rounded-small border-2 border-border bg-bg-input p-small text-text shadow-md outline-0 focus:border-accent"
                 >{{ old('body', $announcement?->body) }}</textarea
             >
             <x-input-error :messages="$errors->get('body')" />
         </div>
 
-        <div class="flex justify-between">
+        <x-slot name="actions">
             <x-primary-link
                 :href="route('school-class.show', [$schoolClass, 'secao' => 'comunicados'])"
                 class="border-border bg-bg-primary text-text hover:bg-bg-primary-hover"
@@ -51,6 +53,7 @@
             </x-primary-link>
             <x-primary-button
                 type="submit"
+                form="announcement-form"
                 class="border-accent-hover bg-accent text-text-white hover:bg-accent-hover"
             >
                 <x-lucide-check />
@@ -60,6 +63,6 @@
                         : 'Publicar'
                 }}
             </x-primary-button>
-        </div>
+        </x-slot>
     </form>
 </x-class-content.page>

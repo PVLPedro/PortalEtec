@@ -1,4 +1,4 @@
-@props(['schoolClass', 'section', 'title'])
+@props (['schoolClass', 'section', 'title', 'actions' => null, 'card' => true])
 
 <x-app-layout>
     <style>
@@ -18,15 +18,25 @@
         <div class="flex items-center gap-regular">
             <x-back-link :href="route('school-class.show', [$schoolClass, 'secao' => $section])" />
             <h2 class="flex-1 text-xl font-semibold">{{ $title }}</h2>
+            <span class="flex flex-1 items-center justify-end gap-small">
+                @if ($actions)
+                    {{ $actions }}
+                @endif
+            </span>
         </div>
 
         @if (session('status'))
-            <div class="rounded-small bg-accent-bg p-regular text-accent">{{ session('status') }}</div>
+            <div class="rounded-small bg-accent-bg p-regular text-accent">
+                {{ session('status') }}
+            </div>
         @endif
 
-        <x-card class="flex flex-col gap-regular">
+        {{-- card=false: a view monta os próprios cards (ex.: activities.show) --}}
+        @if ($card)
+            <x-card class="flex flex-col gap-regular"> {{ $slot }} </x-card>
+        @else
             {{ $slot }}
-        </x-card>
+        @endif
 
         <x-class-content.delete-modal />
     </div>

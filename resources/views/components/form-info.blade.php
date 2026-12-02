@@ -2,9 +2,11 @@
 
 @if ($displayType == 'default')
     <div
-        class="flex w-full items-center gap-regular rounded-small border-2 border-border bg-bg-primary p-regular"
+        class="flex w-full items-center gap-regular rounded-small border-2 border-border bg-bg-primary p-small {{ $primary ? '' : 'px-large' }}"
     >
-        <span class="text-sm font-semibold text-text"> {{ $primary }} </span>
+        @if ($primary)
+            <span class="text-sm font-semibold text-text"> {{ $primary }} </span>
+        @endif
         <x-secondary-text> {{ $slot }} </x-secondary-text>
     </div>
 

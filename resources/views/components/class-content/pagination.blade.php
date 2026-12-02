@@ -1,7 +1,10 @@
-@props (['label', 'emptyText'])
+@props (['label', 'emptyText', 'color' => '--color-school-class'])
 
 {{-- Usa o estado Alpine de <x-class-content.section> (ou de um x-data equivalente) --}}
-<div class="flex flex-col items-center justify-center gap-small">
+<div
+    class="flex flex-col items-center justify-center gap-small"
+    style="--pagination-color: var({{ $color }})"
+>
     <span class="flex items-center gap-smaller text-sm/tight font-medium">
         Páginas
         <x-dot />
@@ -19,7 +22,7 @@
                 class="flex size-8 items-center justify-center rounded-small border-2 font-semibold"
                 x-bind:class="
                     perPage === 10
-                        ? 'bg-(--color-school-class) border-(--color-school-class) text-text-white'
+                        ? 'bg-(--pagination-color) border-(--pagination-color) text-text-white'
                         : 'bg-bg-primary border-border text-text hover:bg-bg-primary-hover'
                 "
                 @click="setPerPage(10)"
@@ -31,7 +34,7 @@
                 class="flex size-8 items-center justify-center rounded-small border-2 font-semibold"
                 x-bind:class="
                     perPage === 20
-                        ? 'bg-(--color-school-class) border-(--color-school-class) text-text-white'
+                        ? 'bg-(--pagination-color) border-(--pagination-color) text-text-white'
                         : 'bg-bg-primary border-border text-text hover:bg-bg-primary-hover'
                 "
                 @click="setPerPage(20)"
@@ -56,7 +59,7 @@
                 class="flex size-8 cursor-pointer items-center justify-center rounded-small border-2 p-regular text-sm/tight font-medium"
                 x-bind:class="
                     page === currentPage
-                        ? 'bg-(--color-school-class) border-(--color-school-class) font-semibold text-text-white'
+                        ? 'bg-(--pagination-color) border-(--pagination-color) font-semibold text-text-white'
                         : 'bg-bg-primary border-border text-text hover:bg-bg-primary-hover'
                 "
                 x-text="page"

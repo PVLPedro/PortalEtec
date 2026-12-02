@@ -631,7 +631,12 @@
                     class="flex items-center gap-smaller text-left text-sm/tight font-medium text-secondary hover:text-(--color-school-class)"
                 >
                     <x-lucide-book-marked class="size-4" />
-                    {{-- {{ $disciplines->count() }} --}}
+                    {{
+                        trans_choice(
+                            '{0} Nenhuma disciplina|{1} :count disciplina|[2,*] :count disciplinas',
+                            $classContent['classDisciplines']->count(),
+                        )
+                    }}
                 </button>
                 <x-dot />
                 <button
@@ -639,7 +644,12 @@
                     class="flex items-center gap-smaller text-left text-sm/tight font-medium text-secondary hover:text-(--color-school-class)"
                 >
                     <x-lucide-users class="size-4" />
-                    {{-- {{ $member->count() }} --}}
+                    {{
+                        trans_choice(
+                            '{0} Nenhum membro|{1} :count membro|[2,*] :count membros',
+                            $schoolClass->teachers->count() + $schoolClass->students->count(),
+                        )
+                    }}
                 </button>
             </div>
         </x-card>

@@ -57,6 +57,7 @@
 
     --color-bg-tertiary: hsl(230, 20%, 16%);
     --color-bg-tertiary-hover: hsl(230, 20%, 21%);
+    --color-bg-tertiary-disabled: hsl(230, 10%, 25%);
 
     --color-bg-input: hsl(230, 20%, 20%);
 
@@ -90,6 +91,7 @@
 
     --color-bg-tertiary: var(--color-bg-tertiary);
     --color-bg-tertiary-hover: var(--color-bg-tertiary-hover);
+    --color-bg-tertiary-disabled: var(--color-bg-tertiary-disabled);
 
     --color-bg-input: var(--color-bg-input);
 

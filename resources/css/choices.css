@@ -1,14 +1,5 @@
-/*
- * Estilização global do Choices.js.
- *
- * Visual alinhado ao x-text-input: fundo bg-input, borda de 2px, raio small,
- * shadow-md e borda accent no foco. Sem !important: todos os seletores usam o
- * prefixo .choices (ou mais) para vencer o CSS padrão da biblioteca por
- * especificidade, independente da ordem de carregamento.
- */
-
 .choices {
-    margin-bottom: 0; /* o padrão da lib é 24px; o espaçamento vem do gap do form */
+    margin-bottom: 0;
     font-family: var(--font-poppins);
     font-size: var(--text-base);
     color: var(--color-text);
@@ -28,7 +19,6 @@
     padding-bottom: var(--spacing-small);
 }
 
-/* Foco: igual ao focus:border-accent do input */
 .choices.is-focused .choices__inner,
 .choices.is-open .choices__inner {
     border-color: var(--color-accent);
@@ -36,10 +26,9 @@
 }
 
 .choices .choices__list--single {
-    padding: 0 1.5rem 0 0; /* espaço à direita para a seta */
+    padding: 0 1.5rem 0 0;
 }
 
-/* Item selecionado (modo single-select) */
 .choices .choices__list--single .choices__item {
     color: var(--color-text);
 }
@@ -58,7 +47,6 @@
     opacity: 1;
 }
 
-/* Seta do select simples (o padrão é #333 fixo e some no tema escuro) */
 .choices[data-type*='select-one']::after {
     border-color: var(--color-text) transparent transparent;
 }
@@ -85,29 +73,41 @@
     font-size: inherit;
 }
 
-/* Remove o padding-right: 100px que a lib reserva para o "Press to select" */
 .choices .choices__list--dropdown .choices__item--selectable,
 .choices .choices__list[aria-expanded] .choices__item--selectable {
     padding-right: var(--spacing-small);
 }
 
-/* Opção com destaque (hover / navegação por teclado) */
 .choices .choices__list--dropdown .choices__item--selectable.is-highlighted,
 .choices .choices__list[aria-expanded] .choices__item--selectable.is-highlighted {
     background-color: var(--color-bg-secondary-hover);
     color: var(--color-text);
 }
 
-/* Select desabilitado */
-.choices.is-disabled .choices__inner {
-    background-color: var(--color-bg-secondary-disabled);
+/* Desabilitado.
+   O Choices 11 pinta o estado disabled com variáveis próprias que têm fallback CLARO
+   (--choices-bg-color-disabled: #eaeaea; --choices-item-disabled-color: #fff), e a regra
+   dele empata em especificidade com a nossa: quem vier depois no <head> ganha. Por isso
+   apontamos as variáveis para os tokens do tema e subimos a especificidade com :root. */
+.choices {
+    --choices-bg-color-disabled: var(--color-bg-primary-disabled);
+    --choices-item-disabled-color: var(--color-text-disabled);
+}
+
+:root .choices.is-disabled .choices__inner,
+:root .choices.is-disabled .choices__input {
+    background-color: var(--color-bg-primary-disabled);
     color: var(--color-text-disabled);
     cursor: not-allowed;
 }
 
-.choices.is-disabled .choices__input {
-    background-color: transparent;
-    cursor: not-allowed;
+:root .choices.is-disabled .choices__list--single .choices__item,
+:root .choices.is-disabled .choices__placeholder {
+    color: var(--color-text-disabled);
+}
+
+:root .choices.is-disabled[data-type*='select-one']::after {
+    border-color: var(--color-text-disabled) transparent transparent;
 }
 
 .choices__color-swatch {
@@ -134,7 +134,6 @@
     height: 24px;
 }
 
-/* Tags do select múltiplo */
 .choices .choices__list--multiple .choices__item,
 .choices .choices__list--multiple .choices__item.is-highlighted {
     display: flex;
@@ -155,11 +154,6 @@
     flex-shrink: 0;
 }
 
-/*
- * Botão de remover da tag. O ícone é uma máscara pintada com currentColor:
- * um SVG com stroke="currentColor" em background-image NÃO herda a cor do
- * texto (fica preto), então some no tema escuro.
- */
 .choices .choices__list--multiple .choices__item .choices__button {
     width: 20px;
     height: 20px;
