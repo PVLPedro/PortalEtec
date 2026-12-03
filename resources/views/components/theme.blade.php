@@ -14,35 +14,20 @@
 @push ('scripts')
     <script>
         $(function () {
+            function getTheme() {
+                return localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
+            }
+
+            function updateTheme() {
+                $('body').toggleClass('dark', getTheme() === 'dark');
+            }
+
             updateTheme();
 
             $('#toggle-theme').on('click', function () {
-                let currentTheme = localStorage.getItem('theme');
-
-                switch (currentTheme) {
-                    case 'light':
-                        localStorage.setItem('theme', 'dark');
-                        break;
-                    case 'dark':
-                        localStorage.setItem('theme', 'light');
-                        break;
-                    default:
-                        localStorage.setItem('theme', 'light');
-                        break;
-                }
-
+                localStorage.setItem('theme', getTheme() === 'dark' ? 'light' : 'dark');
                 updateTheme();
             });
-
-            function updateTheme() {
-                let mode = localStorage.getItem('theme');
-
-                if (mode == 'dark') {
-                    $('body').addClass('dark');
-                } else {
-                    $('body').removeClass('dark');
-                }
-            }
         });
     </script>
 @endpush

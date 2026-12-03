@@ -1,73 +1,56 @@
-<section>
-    <header>
-        <h2 class="text-lg font-medium text-gray-900">{{ __('profile.password.title') }}</h2>
-
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __('profile.password.description') }}
-        </p>
-    </header>
-
-    <form method="post" action="{{ route('auth-password.update') }}" class="mt-6 space-y-6">
+<x-account.section
+    :title="__('profile.password.title')"
+    :description="__('profile.password.description')"
+>
+    <form
+        id="password-form"
+        method="post"
+        action="{{ route('auth-password.update') }}"
+        class="flex flex-col gap-regular"
+    >
         @csrf
         @method ('put')
 
-        <div>
-            <x-input-label for="update_password_current_password" :value="__('profile.password.label.current_password')" />
-            <x-text-input
+        <div class="flex flex-col gap-smaller">
+            <x-input-label
+                for="update_password_current_password"
+                :value="__('profile.password.label.current_password')"
+            />
+            <x-password-input
                 id="update_password_current_password"
                 name="current_password"
                 type="password"
-                class="mt-1 block w-full"
                 autocomplete="current-password"
             />
-            <x-input-error
-                :messages="$errors->updatePassword->get('current_password')"
-                class="mt-2"
-            />
+            <x-input-error :messages="$errors->updatePassword->get('current_password')" />
         </div>
 
-        <div>
-            <x-input-label for="update_password_password" :value="__('profile.password.label.new_password')" />
-            <x-text-input
+        <div class="flex flex-col gap-smaller">
+            <x-input-label
+                for="update_password_password"
+                :value="__('profile.password.label.new_password')"
+            />
+            <x-password-input
                 id="update_password_password"
                 name="password"
                 type="password"
-                class="mt-1 block w-full"
                 autocomplete="new-password"
             />
-            <x-input-error :messages="$errors->updatePassword->get('password')" class="mt-2" />
+            <x-input-error :messages="$errors->updatePassword->get('password')" />
         </div>
 
-        <div>
+        <div class="flex flex-col gap-smaller">
             <x-input-label
                 for="update_password_password_confirmation"
                 :value="__('profile.password.label.confirm_password')"
             />
-            <x-text-input
+            <x-password-input
                 id="update_password_password_confirmation"
                 name="password_confirmation"
                 type="password"
-                class="mt-1 block w-full"
                 autocomplete="new-password"
             />
-            <x-input-error
-                :messages="$errors->updatePassword->get('password_confirmation')"
-                class="mt-2"
-            />
-        </div>
-
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('profile.save') }}</x-primary-button>
-
-            @if (session('status') === 'password-updated')
-                <p
-                    x-data="{ show: true }"
-                    x-show="show"
-                    x-transition
-                    x-init="setTimeout(() => (show = false), 2000)"
-                    class="text-sm text-gray-600"
-                >{{ __('profile.save') }}</p>
-            @endif
+            <x-input-error :messages="$errors->updatePassword->get('password_confirmation')" />
         </div>
     </form>
-</section>
+</x-account.section>

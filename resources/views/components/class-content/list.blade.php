@@ -4,6 +4,7 @@
     'empty' => 'Nada por aqui ainda.',
     'noResults' => 'Nenhum resultado encontrado com os termos pesquisados.',
     'create' => null,
+    'filterable' => true,
 ])
 
 {{--
@@ -11,6 +12,7 @@
     $columns: classe literal do grid, ex.: 'grid-cols-[auto_1fr_auto_auto_auto]'
     $headers: um rótulo por coluna ('' para colunas sem título)
     $create:  mesmo array do toolbar; vira o link do estado vazio (ou use o slot "emptyAction")
+    $filterable: false em listas fora de <x-class-content.section> (sem busca/paginação), ex.: linhas de formulário
     Slots: default = linhas, above = faixa opcional acima do cabeçalho
 --}}
 <div {{ $attributes->class(['relative grid w-full rounded-regular border border-border', $columns]) }}>
@@ -50,11 +52,13 @@
         </div>
     @endif
 
-    <div
-        x-show="totalItems === 0 && items.length > 0"
-        x-cloak
-        class="col-span-full border-t border-t-border p-regular"
-    >
-        <p class="text-secondary">{{ $noResults }}</p>
-    </div>
+    @if ($filterable)
+        <div
+            x-show="totalItems === 0 && items.length > 0"
+            x-cloak
+            class="col-span-full border-t border-t-border p-regular"
+        >
+            <p class="text-secondary">{{ $noResults }}</p>
+        </div>
+    @endif
 </div>

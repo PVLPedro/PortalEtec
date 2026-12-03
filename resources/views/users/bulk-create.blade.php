@@ -1,7 +1,15 @@
 <x-app-layout>
+    <style>
+        :root {
+            --color-school-class: var(--color-accent);
+            --color-school-class-bg: var(--color-accent-bg);
+        }
+    </style>
+
     <div
-        class="flex flex-col gap-regular"
+        class="flex size-full flex-col gap-regular *:w-full"
         x-data="{
+            section: '{{ $results ? 'resultsSection' : 'classStudentsSection' }}',
             max: {{ $maxRows }},
             rows: @js(array_values(old('students', [['rm' => '', 'name' => '']]))),
             skipped: 0,
@@ -93,243 +101,281 @@
             },
         }"
     >
-        <h1 class="text-lg font-semibold">Cadastrar Alunos em Lote</h1>
+        <div class="flex items-center gap-regular">
+            <x-back-link />
+            <h2 class="flex-1 text-xl font-semibold">Cadastrar Alunos em Lote</h2>
+        </div>
 
         <p
             x-show="sessionLost"
             x-cloak
-            class="rounded-small border border-red-500 p-small text-sm text-red-500"
-        >Sua sessão expirou. Abra o sistema em outra aba, entre novamente e volte aqui para criar os alunos, sem recarregar esta página.</p>
-
-        <div class="flex flex-col gap-smaller">
-            <label for="turma" class="text-sm font-semibold">Turma</label>
-            <select
-                id="turma"
-                data-base="{{ route('students.bulk.create') }}"
-                class="w-full rounded-small border border-border bg-bg-primary p-small text-text"
-                onchange="
-                    window.location = this.dataset.base + (this.value ? '?turma=' + this.value : '')
-                "
-            >
-                <option value="">Sem turma por enquanto</option>
-                @foreach ($classes as $class)
-                    <option value="{{ $class->id }}" @selected ($selected?->id === $class->id)>
-                        {{ $class->name }}
-                    </option>
-                @endforeach
-            </select>
-            <p class="text-xs">Os alunos criados abaixo entram na turma escolhida. Para rever as senhas depois, escolha a mesma turma novamente.</p>
-            <x-input-error :messages="$errors->get('school_class_id')" />
-        </div>
-
-        <x-input-error :messages="$errors->get('students')" />
-
-        <div class="flex flex-col gap-smaller">
-            <label
-                for="planilha"
-                class="w-fit cursor-pointer rounded-small border border-border bg-bg-primary px-regular py-small text-sm font-semibold text-text hover:bg-bg-primary-hover"
-            >
-                Importar planilha (.xlsx ou .csv)
-            </label>
-            <input
-                id="planilha"
-                type="file"
-                accept=".xlsx,.xls,.csv"
-                class="hidden"
-                @change="importFile($event)"
-            />
-            <p class="text-xs">Coluna A: RM. Coluna B: Nome. A primeira linha pode ser o cabeçalho. Você confere os dados abaixo antes de criar.</p>
-            <p x-show="skipped > 0" x-cloak class="text-xs text-red-500">
-                <span x-text="skipped"></span> linha(s) ficaram de fora: o limite é de {{ $maxRows }} por
-                vez.
-            </p>
-            <p x-show="importError" x-cloak class="text-xs text-red-500" x-text="importError"></p>
-        </div>
-
-        <form
-            method="POST"
-            action="{{ route('students.bulk.store') }}"
-            class="flex flex-col gap-regular"
+            class="rounded-small bg-danger/15 p-regular text-danger"
         >
-            @csrf
+            Sua sessão expirou. Abra o sistema em outra aba, entre novamente e volte aqui para criar
+            os alunos, sem recarregar esta página.
+        </p>
 
-            <input type="hidden" name="school_class_id" value="{{ $selected?->id }}" />
-
-            <div class="flex flex-col gap-small">
-                <div
-                    class="grid grid-cols-[1fr_2fr_auto] gap-small border-b border-border pb-small text-sm font-semibold"
+        {{-- Turma + planilha --}}
+        <x-card class="grid gap-regular md:grid-cols-2">
+            <div class="flex flex-col gap-smaller">
+                <x-input-label for="turma"> Turma </x-input-label>
+                <x-class-content.select
+                    id="turma"
+                    placeholder="Sem turma por enquanto"
+                    x-on:change="window.location = '{{ route('students.bulk.create') }}' + ($event.target.value ? '?turma=' + $event.target.value : '')"
                 >
-                    <span>RM</span>
-                    <span>Nome</span>
-                    <span class="w-16"></span>
-                </div>
+                    @foreach ($classes as $class)
+                        <option value="{{ $class->id }}" @selected ($selected?->id === $class->id)>
+                            {{ $class->name }}
+                        </option>
+                    @endforeach
+                </x-class-content.select>
+                <x-form-info>
+                    Os alunos criados abaixo entram na turma escolhida. Para rever as senhas depois,
+                    escolha a mesma turma novamente.
+                </x-form-info>
+                <x-input-error :messages="$errors->get('school_class_id')" />
+            </div>
 
-                <template x-for="(row, i) in rows" :key="i">
-                    <div class="grid grid-cols-[1fr_2fr_auto] items-center gap-small">
-                        <input
-                            type="text"
-                            inputmode="numeric"
-                            maxlength="7"
-                            placeholder="RM"
-                            x-model="row.rm"
-                            :name="`students[${i}][rm]`"
-                            @paste="paste($event, i)"
-                            class="w-full rounded-small border border-border bg-bg-primary p-small text-text"
-                        />
-                        <input
-                            type="text"
-                            placeholder="Nome completo"
-                            x-model="row.name"
-                            :name="`students[${i}][name]`"
-                            class="w-full rounded-small border border-border bg-bg-primary p-small text-text"
-                        />
-                        <button
-                            type="button"
-                            @click="remove(i)"
-                            class="w-16 text-sm text-red-500 hover:underline"
+            <div class="flex flex-col gap-smaller">
+                <x-input-label for="planilha"> Planilha de alunos </x-input-label>
+                <label
+                    for="planilha"
+                    class="flex w-fit cursor-pointer items-center justify-center gap-small rounded-small border-2 border-border bg-bg-primary p-small text-sm font-semibold tracking-wide text-text uppercase hover:bg-bg-primary-hover"
+                >
+                    <x-lucide-file-spreadsheet />
+                    Importar planilha (.xlsx ou .csv)
+                </label>
+                <input
+                    id="planilha"
+                    type="file"
+                    accept=".xlsx,.xls,.csv"
+                    class="sr-only"
+                    @change="importFile($event)"
+                />
+                <x-form-info>
+                    Coluna A: RM. Coluna B: Nome. A primeira linha pode ser o cabeçalho. Você confere
+                    os dados abaixo antes de criar.
+                </x-form-info>
+                <p x-show="skipped > 0" x-cloak class="text-sm text-danger">
+                    <span x-text="skipped"></span> linha(s) ficaram de fora: o limite é de
+                    {{ $maxRows }} por vez.
+                </p>
+                <p x-show="importError" x-cloak class="text-sm text-danger" x-text="importError"></p>
+            </div>
+        </x-card>
+
+        {{-- Cadastro --}}
+        <x-card class="flex flex-col gap-regular">
+            <h2 class="text-lg font-semibold">Alunos a Cadastrar</h2>
+
+            <x-input-error :messages="$errors->get('students')" />
+            <x-input-error :messages="collect($errors->get('students.*'))->flatten()->all()" />
+
+            <form
+                method="POST"
+                action="{{ route('students.bulk.store') }}"
+                class="flex flex-col gap-regular"
+            >
+                @csrf
+
+                <input type="hidden" name="school_class_id" value="{{ $selected?->id }}" />
+
+                <x-class-content.list
+                    columns="grid-cols-[auto_minmax(0,1fr)_minmax(0,2fr)_auto]"
+                    :headers="['', 'RM', 'Nome', '']"
+                    :filterable="false"
+                >
+                    <template x-for="(row, i) in rows" :key="i">
+                        <div
+                            class="group col-span-full grid grid-cols-subgrid items-center gap-smaller border-t border-t-border p-smaller"
                         >
-                            Remover
-                        </button>
+                            <x-class-content.icon-box icon="user-plus" />
+
+                            <x-text-input
+                                type="text"
+                                inputmode="numeric"
+                                maxlength="7"
+                                placeholder="RM"
+                                aria-label="RM"
+                                x-model="row.rm"
+                                x-bind:name="'students[' + i + '][rm]'"
+                                x-on:paste="paste($event, i)"
+                            />
+
+                            <x-text-input
+                                type="text"
+                                placeholder="Nome completo"
+                                aria-label="Nome completo"
+                                x-model="row.name"
+                                x-bind:name="'students[' + i + '][name]'"
+                            />
+
+                            <x-class-content.icon-action
+                                icon="trash-2"
+                                tone="danger"
+                                label="Remover linha"
+                                x-on:click="remove(i)"
+                            />
+                        </div>
+                    </template>
+                </x-class-content.list>
+
+                <div class="flex items-center justify-between gap-regular">
+                    <div class="flex items-center gap-regular">
+                        <x-primary-button
+                            type="button"
+                            @click="add()"
+                            x-bind:disabled="rows.length >= max"
+                            class="border-border bg-bg-primary text-text hover:bg-bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <x-lucide-plus />
+                            Adicionar linha
+                        </x-primary-button>
+                        <x-secondary-text x-text="rows.length + ' de ' + max + ' linhas'" />
                     </div>
-                </template>
-            </div>
 
-            <div class="flex items-center justify-between gap-regular">
-                <div class="flex items-center gap-regular">
-                    <button
-                        type="button"
-                        @click="add()"
-                        :disabled="rows.length >= max"
-                        class="rounded-small border border-border bg-bg-primary px-regular py-small text-sm font-semibold text-text hover:bg-bg-primary-hover disabled:opacity-50"
+                    <x-primary-button
+                        type="submit"
+                        class="border-accent-hover bg-accent text-text-white hover:bg-accent-hover"
                     >
-                        + Adicionar linha
-                    </button>
-                    <span class="text-xs" x-text="`${rows.length} de ${max} linhas`"></span>
+                        <x-lucide-user-plus />
+                        Criar alunos
+                    </x-primary-button>
                 </div>
+            </form>
+        </x-card>
 
-                <button
-                    type="submit"
-                    class="rounded-small bg-accent px-regular py-small text-sm font-semibold text-white hover:bg-accent-hover"
-                >
-                    CRIAR ALUNOS
-                </button>
-            </div>
-        </form>
-
+        {{-- Códigos (senhas iniciais): resultado do cadastro ou lista da turma escolhida --}}
         @if ($results)
             @php
-                $created = collect($results)->where('status', 'Cadastrado')->count();
-                $failed = count($results) - $created;
+                $resultRows = collect($results)->values();
+                $created = $resultRows->where('status', 'Cadastrado')->count();
+                $failed = $resultRows->count() - $created;
+
+                $search = $resultRows->map(
+                    fn($r) => implode(' ', [$r['rm'], $r['name'], $r['status']]),
+                );
             @endphp
 
-            <div class="flex flex-col gap-small rounded-small border border-border p-regular">
-                <div class="flex items-center justify-between gap-regular">
-                    <p class="font-semibold text-accent">
+            <x-card class="flex flex-col gap-regular">
+                <x-class-content.section id="resultsSection" :items="$search">
+                    <x-form-info>
                         {{ $created }} aluno(s) criado(s) com sucesso
                         @if ($failed > 0)
-                            <span class="text-red-500">e {{ $failed }} com erro</span>
+                            e {{ $failed }} com erro
                         @endif
-                    </p>
-                    <a
-                        href="{{ route('students.bulk.csv') }}"
-                        class="rounded-small bg-accent px-regular py-small text-sm font-semibold text-white hover:bg-accent-hover"
-                    >
-                        Baixar CSV
-                    </a>
-                </div>
+                        . Anote ou baixe as senhas agora: este quadro some ao sair da tela. Depois,
+                        escolha a turma para rever a lista.
+                    </x-form-info>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
-                        <thead>
-                            <tr class="border-b border-border">
-                                <th class="py-small pr-regular">RM</th>
-                                <th class="py-small pr-regular">Nome</th>
-                                <th class="py-small pr-regular">Senha inicial</th>
-                                <th class="py-small">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($results as $r)
-                                <tr class="border-b border-border last:border-0">
-                                    <td class="py-small pr-regular">{{ $r['rm'] }}</td>
-                                    <td class="py-small pr-regular">{{ $r['name'] }}</td>
-                                    <td class="py-small pr-regular font-mono">
-                                        {{ $r['password'] ?? '—' }}
-                                    </td>
-                                    <td
-                                        class="py-small {{ $r['status'] === 'Cadastrado' ? 'text-accent' : 'text-red-500' }}"
+                    <x-class-content.toolbar
+                        title="Alunos Cadastrados"
+                        icon="user-search"
+                        search-id="result-search"
+                        placeholder="Pesquisar Aluno (RM, Nome ou Situação)"
+                        :create="['href' => route('students.bulk.csv'), 'label' => 'Baixar CSV', 'icon' => 'download']"
+                    />
+
+                    <x-class-content.pagination
+                        color="--color-accent"
+                        label="Alunos"
+                        empty-text="Nenhum aluno"
+                    />
+
+                    <x-class-content.list
+                        columns="grid-cols-[auto_1fr_auto_auto]"
+                        :headers="['', 'Aluno', 'Senha inicial', 'Situação']"
+                        empty="Nenhum aluno cadastrado."
+                        no-results="Nenhum aluno encontrado com os termos pesquisados."
+                    >
+                        @foreach ($resultRows as $r)
+                            <x-class-content.list-row :index="$loop->index" :expand-column="false">
+                                <x-avatar :name="$r['name']" class="ml-small" />
+
+                                <div class="flex flex-col justify-center p-regular">
+                                    <span class="font-medium">{{ $r['name'] }}</span>
+                                    <x-secondary-text>RM {{ $r['rm'] }}</x-secondary-text>
+                                </div>
+
+                                <div class="flex items-center p-regular font-mono">
+                                    {{ $r['password'] ?? '—' }}
+                                </div>
+
+                                <x-slot name="actions">
+                                    <span
+                                        @class([
+                                            'mr-regular rounded-full px-small text-xs font-medium',
+                                            'bg-accent/15 text-accent' => $r['status'] === 'Cadastrado',
+                                            'bg-danger/15 text-danger' => $r['status'] !== 'Cadastrado'
+                                        ])
                                     >
                                         {{ $r['status'] }}
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-
-                <p class="text-xs">Anote ou baixe as senhas agora: este quadro some ao sair da tela. Depois, escolha a turma para rever a lista.</p>
-            </div>
+                                    </span>
+                                </x-slot>
+                            </x-class-content.list-row>
+                        @endforeach
+                    </x-class-content.list>
+                </x-class-content.section>
+            </x-card>
         @elseif ($selected)
-            <div class="flex flex-col gap-small rounded-small border border-border p-regular">
-                <div class="flex items-center justify-between gap-regular">
-                    <p class="font-semibold">
-                        {{ $selected->name }}: {{ $classStudents->count() }} aluno(s)
-                    </p>
-                    @if ($classStudents->isNotEmpty())
-                        <a
-                            href="{{ route('students.bulk.csv', ['turma' => $selected->id]) }}"
-                            class="rounded-small bg-accent px-regular py-small text-sm font-semibold text-white hover:bg-accent-hover"
-                        >
-                            Baixar CSV da turma
-                        </a>
-                    @endif
-                </div>
+            @php
+                $search = $classStudents->map(
+                    fn($s) => implode(' ', [$s->rm, $s->name, $s->initial_password]),
+                );
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
-                        <thead>
-                            <tr class="border-b border-border">
-                                <th class="py-small pr-regular">RM</th>
-                                <th class="py-small pr-regular">Nome</th>
-                                <th class="py-small">Senha inicial</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse ($classStudents as $student)
-                                <tr class="border-b border-border last:border-0">
-                                    <td class="py-small pr-regular">{{ $student->rm }}</td>
-                                    <td class="py-small pr-regular">{{ $student->name }}</td>
-                                    <td class="py-small font-mono">
-                                        {{ $student->initial_password ?? '—' }}
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="3" class="py-small">
-                                        Nenhum aluno nesta turma ainda.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+                $csv = $classStudents->isNotEmpty()
+                    ? [
+                        'href' => route('students.bulk.csv', ['turma' => $selected->id]),
+                        'label' => 'Baixar CSV da turma',
+                        'icon' => 'download',
+                    ]
+                    : null;
+            @endphp
+
+            <x-card class="flex flex-col gap-regular">
+                <x-class-content.section id="classStudentsSection" :items="$search">
+                    <x-class-content.toolbar
+                        :title="$selected->name . ': ' . $classStudents->count() . ' aluno(s)'"
+                        icon="user-search"
+                        search-id="class-student-search"
+                        placeholder="Pesquisar Aluno (RM ou Nome)"
+                        :create="$csv"
+                    />
+
+                    <x-class-content.pagination
+                        color="--color-accent"
+                        label="Alunos"
+                        empty-text="Nenhum aluno"
+                    />
+
+                    <x-class-content.list
+                        columns="grid-cols-[auto_1fr_auto_auto]"
+                        :headers="['', 'Aluno', 'Senha inicial', '']"
+                        empty="Nenhum aluno nesta turma ainda."
+                        no-results="Nenhum aluno encontrado com os termos pesquisados."
+                    >
+                        @foreach ($classStudents as $student)
+                            <x-class-content.list-row :index="$loop->index" :expand-column="false">
+                                <x-avatar :name="$student->name" class="ml-small" />
+
+                                <div class="flex flex-col justify-center p-regular">
+                                    <span class="font-medium">{{ $student->name }}</span>
+                                    <x-secondary-text>RM {{ $student->rm }}</x-secondary-text>
+                                </div>
+
+                                <div class="flex items-center p-regular font-mono">
+                                    {{ $student->initial_password ?? '—' }}
+                                </div>
+                            </x-class-content.list-row>
+                        @endforeach
+                    </x-class-content.list>
+                </x-class-content.section>
+            </x-card>
         @endif
     </div>
 
     @push ('scripts')
         <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-        <script>
-            $(function () {
-                const turmaEl = document.getElementById('turma');
-                if (turmaEl) {
-                    new Choices(turmaEl, {
-                        searchEnabled: true,
-                        itemSelectText: '',
-                        shouldSort: false,
-                    });
-                }
-            });
-        </script>
     @endpush
 </x-app-layout>

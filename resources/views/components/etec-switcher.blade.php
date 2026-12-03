@@ -1,21 +1,54 @@
 @php
     $user = auth()->user();
+    $activeEtec = $user->activeEtec();
 @endphp
 
-<div class="w-80 *:text-nowrap">
-    <select id="etec_switcher">
+<x-dropdown>
+    <x-slot name="trigger">
+        <x-lucide-school class="size-6 shrink-0" />
+        <span class="text-nowrap">
+            {{ $activeEtec->name }}
+            <span class="text-secondary">({{ $activeEtec->code }})</span>
+        </span>
+        <x-lucide-chevron-down class="size-5 shrink-0" />
+    </x-slot>
+
+    <x-slot name="header">Trocar de Etec</x-slot>
+
+    <x-slot name="content">
         @foreach ($user->etecs as $etec)
-            <option value="{{ $etec->id }}" @selected ($etec->id === $user->activeEtec()->id)>
-                {{ $etec->name }} ({{ $etec->code }})
-            </option>
+            <x-dropdown-link
+                href="#"
+                data-etec-id="{{ $etec->id }}"
+                :class="$etec->id === $activeEtec->id ? 'text-accent' : ''"
+            >
+                <span>
+                    {{ $etec->name }}
+                    <span class="text-secondary">({{ $etec->code }})</span>
+                </span>
+                @if ($etec->id === $activeEtec->id)
+                    <x-lucide-check class="ml-auto size-4 shrink-0" />
+                @endif
+            </x-dropdown-link>
         @endforeach
-    </select>
-</div>
+    </x-slot>
+</x-dropdown>
 
 @push ('scripts')
     <script>
-        document.getElementById('etec_switcher')?.addEventListener('change', async function (event) {
-            const etecId = event.target.value;
+        const activeEtecId = '{{ $activeEtec->id }}';
+
+        document.addEventListener('click', async function (event) {
+            const link = event.target.closest('[data-etec-id]');
+
+            if (!link) return;
+
+            event.preventDefault();
+
+            const etecId = link.dataset.etecId;
+
+            // Já é a Etec ativa, nada a fazer
+            if (etecId === activeEtecId) return;
 
             try {
                 const response = await fetch('{{ route('etec-context.switch') }}', {
@@ -37,19 +70,6 @@
                 console.error(error);
                 alert('Não foi possível trocar de Etec. Tente novamente.');
             }
-        });
-
-        $(function () {
-            const plainSelectIds = ['etec_switcher'];
-
-            plainSelectIds.forEach((id) => {
-                new Choices($('#' + id).get(0), {
-                    searchEnabled: true,
-                    itemSelectText: '',
-                    shouldSort: false,
-                    placeholder: true,
-                });
-            });
         });
     </script>
 @endpush

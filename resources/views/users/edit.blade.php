@@ -1,56 +1,87 @@
-<x-app-layout>
-    <div class="py-12">
-        <div class="mx-auto max-w-md sm:px-6 lg:px-8">
-            <div class="bg-white p-6 shadow sm:rounded-lg">
-                <form method="POST" action="{{ route('users.update', $user) }}">
-                    @csrf
-                    @method ('PUT')
-                    <input
-                        type="hidden"
-                        name="role"
-                        value="{{ old('role', $user->role->value) }}"
-                    />
+@php
+    // Os dois formulários usam o campo "password": o _method flashado diz qual deles falhou.
+    $deleteFailed = old('_method') === 'DELETE';
+    $isStudent = $user->isStudent();
+@endphp
 
-                    <x-input-label for="name" value="Nome" />
-                    <div class="mt-1 flex items-center gap-2">
-                        <x-text-input
-                            id="name"
-                            type="text"
-                            class="block w-full bg-gray-100 text-gray-600"
-                            :value="$user->name"
-                            disabled
-                        />
-                        @if ($user->identifier)
-                            <span
-                                class="rounded border border-border bg-bg-primary px-2.5 py-1.5 font-mono text-sm text-secondary"
-                                >#{{ $user->identifier }}</span
-                            >
-                        @endif
-                    </div>
+<x-account.page title="Editar Usuário">
+    <x-slot name="actions">
+        <x-primary-link
+            :href="route('users.index')"
+            class="border-border bg-bg-primary text-text hover:bg-bg-primary-hover"
+        >
+            <x-lucide-x />
+            Cancelar
+        </x-primary-link>
+        <x-primary-button
+            type="submit"
+            form="user-form"
+            class="border-accent-hover bg-accent text-text-white hover:bg-accent-hover"
+        >
+            <x-lucide-check />
+            Salvar
+        </x-primary-button>
+    </x-slot>
 
-                    @if ($user->isStudent())
-                        <x-input-label for="rm" value="RM" class="mt-4" />
-                        <x-text-input
-                            id="rm"
-                            type="text"
-                            class="mt-1 block w-full bg-gray-100 text-gray-600"
-                            :value="$rm"
-                            disabled
-                        />
+    @if ($deleteFailed)
+        @error ('password')
+            <div class="rounded-small bg-danger/15 p-regular text-danger">{{ $message }}</div>
+        @enderror
+    @endif
 
-                        <div class="mt-4 rounded border p-4">
-                            <p class="text-sm font-semibold">Senha inicial (gerada no cadastro)</p>
-                            <p class="mt-1 font-mono text-lg">{{ $user->initial_password ?? '—' }}</p>
-                            <p class="mt-1 text-xs">Entregue esta senha ao aluno para o primeiro acesso. Ela não muda, e deixa de valer para login se o aluno trocar a própria senha.</p>
-                        </div>
+    <x-account.header :user="$user">
+        <span class="capitalize">{{ $user->role->value }}</span>
+        @if ($isStudent)
+            <x-dot />
+            RM {{ $rm }}
+        @elseif ($user->email)
+            <x-dot />
+            {{ $user->email }}
+        @endif
+    </x-account.header>
 
-                        <x-input-label for="school_class_id" value="Turma" class="mt-4" />
-                        <select
+    <form
+        id="user-form"
+        method="POST"
+        action="{{ route('users.update', $user) }}"
+        class="grid items-start gap-regular lg:grid-cols-2"
+    >
+        @csrf
+        @method ('PUT')
+        <input type="hidden" name="role" value="{{ old('role', $user->role->value) }}" />
+
+        <x-account.section
+            title="Dados do usuário"
+            description="Nome, RM e e-mail vêm do cadastro e não são alterados por aqui."
+        >
+            <div class="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-regular">
+                <x-class-content.detail label="Nome" icon="user">
+                    <x-class-content.person :user="$user" />
+                </x-class-content.detail>
+
+                @if ($isStudent)
+                    <x-class-content.detail label="RM" icon="hash">
+                        {{ $rm }}
+                    </x-class-content.detail>
+                @endif
+
+                <x-class-content.detail
+                    :label="$isStudent ? 'E-mail institucional' : 'E-mail'"
+                    icon="mail"
+                >
+                    {{ $user->email ?: 'Não informado' }}
+                </x-class-content.detail>
+            </div>
+
+            @if ($isStudent)
+                <div class="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-regular">
+                    <div class="flex flex-col gap-smaller">
+                        <x-input-label for="school_class_id"> Turma </x-input-label>
+                        <x-class-content.select
                             id="school_class_id"
                             name="school_class_id"
-                            class="mt-1 block w-full rounded border-gray-300"
+                            placeholder="Sem turma"
                         >
-                            <option value="">Sem turma</option>
                             @foreach ($classes as $class)
                                 <option
                                     value="{{ $class->id }}"
@@ -59,41 +90,18 @@
                                     {{ $class->name }}
                                 </option>
                             @endforeach
-                        </select>
-                        <x-input-error :messages="$errors->get('school_class_id')" class="mt-2" />
+                        </x-class-content.select>
+                        <x-input-error :messages="$errors->get('school_class_id')" />
+                    </div>
 
-                        <x-input-label for="email" value="E-mail institucional" class="mt-4" />
-                        <x-text-input
-                            id="email"
-                            type="email"
-                            class="mt-1 block w-full bg-gray-100 text-gray-600"
-                            :value="$user->email ?: 'Não informado'"
-                            disabled
-                        />
-                    @else
-                        <x-input-label for="email" value="E-mail" class="mt-4" />
-                        <x-text-input
-                            id="email"
-                            type="email"
-                            class="mt-1 block w-full bg-gray-100 text-gray-600"
-                            :value="$user->email"
-                            disabled
-                        />
-                    @endif
-
-                    @if ($user->isStudent())
-                        <x-input-label for="side_id" value="Lado" class="mt-4" />
-                        <select
+                    <div class="flex flex-col gap-smaller">
+                        <x-input-label for="side_id"> Lado </x-input-label>
+                        <x-class-content.select
                             id="side_id"
                             name="side_id"
-                            class="mt-1 block w-full rounded-md border-gray-300"
+                            placeholder="Não definido"
+                            :search="false"
                         >
-                            <option
-                                value=""
-                                @selected (old('side_id', optional($userStudent)->side_id) === null)
-                            >
-                                Não definido
-                            </option>
                             @foreach ($sides as $side)
                                 <option
                                     value="{{ $side->id }}"
@@ -102,98 +110,73 @@
                                     {{ $side->name }}
                                 </option>
                             @endforeach
-                        </select>
-                        <x-input-error :messages="$errors->get('side_id')" class="mt-2" />
-                    @endif
+                        </x-class-content.select>
+                        <x-input-error :messages="$errors->get('side_id')" />
+                    </div>
+                </div>
+            @endif
+        </x-account.section>
 
-                    <x-input-label for="new_password" value="Nova senha (opcional)" class="mt-4" />
-                    <x-password-input
-                        id="new_password"
-                        name="password"
-                        type="password"
-                        class="mt-1 block w-full"
-                        autocomplete="new-password"
-                    />
-                    <x-input-error :messages="$errors->get('password')" class="mt-2" />
+        <x-account.section
+            title="Senha"
+            description="Deixe em branco para manter a senha atual."
+        >
+            @if ($isStudent)
+                <x-class-content.detail label="Senha inicial (gerada no cadastro)" icon="key-round">
+                    <span class="font-mono">{{ $user->initial_password ?? '—' }}</span>
+                </x-class-content.detail>
+                <x-form-info>
+                    Entregue esta senha ao aluno para o primeiro acesso. Ela não muda, e deixa de
+                    valer para login se o aluno trocar a própria senha.
+                </x-form-info>
+            @endif
 
-                    <x-input-label
-                        for="new_password_confirmation"
-                        value="Confirmar nova senha"
-                        class="mt-4"
-                    />
-                    <x-password-input
-                        id="new_password_confirmation"
-                        name="password_confirmation"
-                        type="password"
-                        class="mt-1 block w-full"
-                        autocomplete="new-password"
-                    />
-                    <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-
-                    <x-primary-button class="mt-6">Salvar</x-primary-button>
-                </form>
-
-                @if ($user->role !== \App\Enums\Role::Coordenador)
-                    <hr class="my-6" />
-
-                    <form
-                        method="POST"
-                        action="{{ route('users.destroy', $user) }}"
-                        onsubmit="
-                            return confirm(
-                                '{{ __('users.edit.delete_confirm_js') }}'
-                            );
-                        "
-                    >
-                        @csrf
-                        @method ('DELETE')
-
-                        <x-input-label
-                            for="delete_password"
-                            value="__('users.edit.label.delete_password')"
-                        />
-                        <x-password-input
-                            id="delete_password"
-                            name="password"
-                            type="password"
-                            class="mt-1 block w-full"
-                            required
-                        />
-                        <x-input-error :messages="$errors->get('password')" class="mt-2" />
-
-                        <button
-                            type="submit"
-                            class="mt-4 rounded bg-red-600 px-4 py-2 text-white hover:bg-red-700"
-                        >
-                            {{ __('users.edit.delete_button') }}
-                        </button>
-                    </form>
-                @endif
+            <div class="flex flex-col gap-smaller">
+                <x-input-label for="new_password" value="Nova senha (opcional)" />
+                <x-password-input
+                    id="new_password"
+                    name="password"
+                    type="password"
+                    autocomplete="new-password"
+                />
+                <x-input-error :messages="$deleteFailed ? [] : $errors->get('password')" />
             </div>
-        </div>
-    </div>
 
-    @push ('scripts')
-        <script>
-            $(function () {
-                const classEl = document.getElementById('school_class_id');
-                if (classEl) {
-                    new Choices(classEl, {
-                        searchEnabled: true,
-                        itemSelectText: '',
-                        shouldSort: false,
-                    });
-                }
+            <div class="flex flex-col gap-smaller">
+                <x-input-label for="new_password_confirmation" value="Confirmar nova senha" />
+                <x-password-input
+                    id="new_password_confirmation"
+                    name="password_confirmation"
+                    type="password"
+                    autocomplete="new-password"
+                />
+                <x-input-error :messages="$errors->get('password_confirmation')" />
+            </div>
+        </x-account.section>
+    </form>
 
-                const sideEl = document.getElementById('side_id');
-                if (sideEl) {
-                    new Choices(sideEl, {
-                        searchEnabled: false,
-                        itemSelectText: '',
-                        shouldSort: false,
-                    });
-                }
-            });
-        </script>
-    @endpush
-</x-app-layout>
+    @if ($user->role !== \App\Enums\Role::Coordenador)
+        <x-account.section
+            title="Excluir usuário"
+            description="A exclusão remove o usuário e não pode ser desfeita. Você confirma com a sua senha."
+            danger
+        >
+            <div>
+                <x-primary-button
+                    type="button"
+                    data-action="{{ route('users.destroy', $user) }}"
+                    data-name="{{ $user->name }}"
+                    x-on:click="
+                        contentDeleteAction = $el.dataset.action;
+                        contentDeleteName = $el.dataset.name;
+                        confirmContentDelete = true;
+                    "
+                    class="border-danger-hover bg-danger text-text-white hover:bg-danger-hover"
+                >
+                    <x-lucide-trash-2 />
+                    {{ __('users.edit.delete_button') }}
+                </x-primary-button>
+            </div>
+        </x-account.section>
+    @endif
+</x-account.page>

@@ -1,231 +1,213 @@
-<div
-    x-data="{
-        perPage: 10,
-        currentPage: 1,
-        totalUsers: {{ $usuarios->count() }},
-        get totalPages() {
-            return Math.max(1, Math.ceil(this.totalUsers / this.perPage));
-        },
-        get rangeStart() {
-            return this.totalUsers === 0 ? 0 : (this.currentPage - 1) * this.perPage + 1;
-        },
-        get rangeEnd() {
-            return Math.min(this.currentPage * this.perPage, this.totalUsers);
-        },
-        setPerPage(value) {
-            this.perPage = value;
-            this.currentPage = 1;
-        },
-        goToPage(page) {
-            this.currentPage = Math.min(Math.max(page, 1), this.totalPages);
-        },
-        prevPage() {
-            this.goToPage(this.currentPage - 1);
-        },
-        nextPage() {
-            this.goToPage(this.currentPage + 1);
-        },
-    }"
-    class="flex flex-col gap-regular"
->
-    <div class="flex flex-col items-center justify-center gap-small">
-        <span class="flex items-center gap-smaller text-sm/tight font-medium">
-            Páginas
-            <x-dot />
-            <span
-                x-text="
-                    totalUsers === 0
-                        ? 'Nenhum usuário'
-                        : `Exibindo ${rangeStart}-${rangeEnd} de ${totalUsers} Usuários`
-                "
-            ></span>
-            <x-dot />
-            <span class="flex items-center gap-smaller">
-                <button
-                    type="button"
-                    class="flex size-8 items-center justify-center rounded-small font-semibold"
-                    x-bind:class="
-                        perPage === 10
-                            ? 'bg-accent text-text-white'
-                            : 'bg-bg-primary text-text hover:bg-bg-primary-hover'
-                    "
-                    @click="setPerPage(10)"
-                >
-                    10
-                </button>
-                <button
-                    type="button"
-                    class="flex size-8 items-center justify-center rounded-small font-semibold"
-                    x-bind:class="
-                        perPage === 20
-                            ? 'bg-accent text-text-white'
-                            : 'bg-bg-primary text-text hover:bg-bg-primary-hover'
-                    "
-                    @click="setPerPage(20)"
-                >
-                    20
-                </button>
-            </span>
-        </span>
+{{--
+    Lista de usuários (no padrão da lista de membros da turma).
+    Também é devolvida pelo users.filtrar (innerHTML de #tabela-usuarios), então só depende de $usuarios.
+    Usa o estado da página (selectionMode, selected, addModal, confirmContentDelete...) e o `section` do index.
+--}}
+@php
+    $coordinator = \App\Enums\Role::Coordenador;
+    $student = \App\Enums\Role::Aluno;
 
-        <div class="flex items-center justify-center gap-small">
-            <button
-                type="button"
-                class="flex size-8 items-center justify-center rounded-small bg-bg-primary text-text hover:bg-bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-bg-primary"
-                @click="prevPage()"
-                x-bind:disabled="currentPage === 1"
-            >
-                <x-lucide-chevron-left class="size-4" />
-            </button>
+    // Coordenadores não entram em seleção em lote, nem editam/excluem por aqui.
+    $selectableIds = $usuarios->filter(fn($u) => $u->role !== $coordinator)->pluck('id')->values();
 
-            <template x-for="page in totalPages" :key="page">
-                <span
-                    class="flex size-8 cursor-pointer items-center justify-center rounded-small p-regular text-sm/tight font-medium"
-                    x-bind:class="
-                        page === currentPage
-                            ? 'bg-accent font-semibold text-text-white'
-                            : 'bg-bg-primary text-text hover:bg-bg-primary-hover'
-                    "
-                    x-text="page"
-                    @click="goToPage(page)"
-                ></span>
-            </template>
+    $detail = fn($u) => $u->role === $student
+        ? 'RM ' . $u->etecs->first()?->pivot->rm
+        : $u->email;
 
-            <button
-                type="button"
-                class="flex size-8 items-center justify-center rounded-small bg-bg-primary text-text hover:bg-bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-bg-primary"
-                @click="nextPage()"
-                x-bind:disabled="currentPage === totalPages"
-            >
-                <x-lucide-chevron-right class="size-4" />
-            </button>
-        </div>
-    </div>
+    $search = $usuarios->map(
+        fn($u) => implode(' ', [
+            $u->name,
+            $u->identifier ? '#' . $u->identifier : '',
+            $u->role->value,
+            $detail($u),
+        ]),
+    );
 
-    <div
-        class="relative grid size-full max-h-200 grid-cols-[auto_1fr_repeat(3,auto)] rounded-regular border border-border"
+    $create = [
+        'href' => route('students.bulk.create'),
+        'label' => 'Cadastrar Alunos',
+        'icon' => 'user-plus',
+    ];
+@endphp
+
+<x-class-content.section id="usersSection" :items="$search">
+    <x-class-content.toolbar
+        title="Usuários da Etec"
+        icon="user-search"
+        search-id="user-search"
+        placeholder="Pesquisar Usuário (Nome, Cargo ou Email/RM)"
+        :create="$create"
+    />
+
+    <x-class-content.pagination color="--color-accent" label="Usuários" empty-text="Nenhum usuário" />
+
+    <x-class-content.list
+        columns="grid-cols-[auto_auto_1fr_auto]"
+        :headers="['', '', 'Usuário', '']"
+        empty="Nenhum usuário encontrado."
+        no-results="Nenhum usuário encontrado com os termos pesquisados."
     >
-        <div class="col-span-full grid grid-cols-subgrid bg-accent-bg">
-            <span class="col-start-2 flex flex-col justify-center p-large">
-                <x-card-text>
-                    <x-slot name="primary">
-                        Nome
-                        <x-dot />
-                        Cargo
-                    </x-slot>
-                    <x-slot name="secondary">
-                        Email / RM
-                    </x-slot>
-                </x-card-text>
-            </span>
-        </div>
+        <x-slot name="above">
+            <div class="col-span-full flex items-center justify-start gap-smaller p-large">
+                <x-primary-button
+                    type="button"
+                    class="border-2"
+                    x-bind:class="
+                        selectionMode
+                            ? 'bg-accent border-accent-hover text-text-white hover:bg-accent-hover'
+                            : 'bg-bg-primary border-border text-text hover:bg-bg-primary-hover'
+                    "
+                    @click="
+                        selectionMode = !selectionMode;
+                        selected = [];
+                    "
+                >
+                    <x-lucide-copy x-show="!selectionMode" class="text-inherit" />
+                    <x-lucide-copy-x x-show="selectionMode" x-cloak />
+                    <span x-show="!selectionMode">Selecionar usuários</span>
+                    <span x-show="selectionMode" x-cloak>Cancelar seleção</span>
+                </x-primary-button>
 
-        @forelse ($usuarios as $usuario)
+                <div
+                    x-show="selectionMode"
+                    x-cloak
+                    x-data="{ selectableIds: @js($selectableIds) }"
+                    x-transition:enter="transition ease-out duration-200"
+                    x-transition:enter-start="opacity-0"
+                    x-transition:enter-end="opacity-100"
+                    class="flex flex-1 items-center gap-smaller"
+                >
+                    @foreach ([
+                            ['select-all', 'Selecionar todos', 'selected = [...selectableIds]'],
+                            ['select-remove', 'Limpar seleção', 'selected = []'],
+                            [
+                                'select-invert',
+                                'Inverter seleção',
+                                'selected = selectableIds.filter(id => !selected.includes(id))'
+                            ]
+                        ]
+                        as [$icon, $label, $action])
+                        <x-primary-button
+                            type="button"
+                            class="group/tooltip relative rounded-small border-border bg-bg-primary p-small hover:bg-bg-primary-hover"
+                            x-on:click="{{ $action }}"
+                        >
+                            <x-dynamic-component :component="'icons.' . $icon" />
+                            <x-tooltip>{{ $label }}</x-tooltip>
+                        </x-primary-button>
+                    @endforeach
+                </div>
+
+                <x-primary-button
+                    type="button"
+                    class="items-center gap-small rounded-small p-small disabled:cursor-not-allowed"
+                    x-bind:class="[
+                        selectionMode ? 'flex' : 'hidden',
+                        selected.length > 0
+                            ? 'bg-accent text-text-white hover:bg-accent-hover border-accent-hover'
+                            : 'bg-bg-primary-disabled text-text-disabled border-border',
+                    ]"
+                    x-bind:disabled="selected.length == 0"
+                    @click="if (selected.length > 0) schoolClassModal = true;"
+                >
+                    <x-lucide-book-plus />
+                    Adicionar à Turma
+                </x-primary-button>
+
+                <x-primary-button
+                    type="button"
+                    class="items-center gap-small rounded-small p-small disabled:cursor-not-allowed"
+                    x-bind:class="[
+                        selectionMode ? 'flex' : 'hidden',
+                        selected.length > 0
+                            ? 'bg-danger text-text-white hover:bg-danger-hover border-danger-hover'
+                            : 'bg-bg-primary-disabled text-text-disabled border-border',
+                    ]"
+                    x-bind:disabled="selected.length == 0"
+                    @click="if (selected.length > 0) deleteSelectedModal = true;"
+                >
+                    <x-lucide-trash-2 />
+                    Excluir selecionados
+                </x-primary-button>
+            </div>
+        </x-slot>
+
+        @foreach ($usuarios as $usuario)
             @php
-                $isCoordinator = $usuario->role === \App\Enums\Role::Coordenador;
-                $isStudent = $usuario->role === \App\Enums\Role::Aluno;
+                $isCoordinator = $usuario->role === $coordinator;
+                $isStudent = $usuario->role === $student;
             @endphp
 
-            <div
-                class="col-span-full grid grid-cols-subgrid gap-smaller border-t border-t-border p-smaller"
-                x-show="Math.ceil({{ $loop->iteration }} / perPage) === currentPage"
-            >
+            <x-class-content.list-row :index="$loop->index" :expand-column="false">
                 <label
-                    for="{{ 'user-checkbox' . $usuario->id }}"
+                    for="user-checkbox{{ $usuario->id }}"
                     class="relative flex h-16 items-center justify-center overflow-hidden transition-all"
                     :class="selectionMode
                         ? 'w-16 opacity-100 border-r border-r-border'
                         : 'w-0 opacity-0 border-0'"
                 >
                     @unless ($isCoordinator)
-                        <input
-                            type="checkbox"
-                            id="{{ 'user-checkbox' . $usuario->id }}"
-                            class="peer size-6 appearance-none rounded-small border border-border shadow-md checked:bg-accent hover:bg-accent-bg checked:hover:bg-accent-hover"
+                        <x-class-content.checkbox
+                            id="user-checkbox{{ $usuario->id }}"
                             value="{{ $usuario->id }}"
-                            :disabled="!selectionMode"
+                            x-bind:disabled="!selectionMode"
                             x-model="selected"
-                        />
-                        <x-lucide-check
-                            class="pointer-events-none absolute top-1/2 left-1/2 hidden size-4 -translate-1/2 stroke-3 peer-checked:block peer-checked:text-text-white peer-hover:block peer-hover:text-text peer-hover:opacity-50 peer-checked:peer-hover:text-text-white peer-checked:peer-hover:opacity-100"
                         />
                     @endunless
                 </label>
 
-                <div class="group contents">
-                    <label
-                        for="{{ 'user-checkbox' . $usuario->id }}"
-                        class="flex flex-col justify-center rounded-regular p-regular"
-                        @unless ($isCoordinator)
-                            :class="selectionMode &&
-                            'hover:bg-bg-secondary-hover hover:cursor-pointer'"
-                        @endunless
-                    >
-                        <x-card-text>
-                            <x-slot name="primary">
-                                <span class="flex items-center gap-1.5">
-                                    <span>{{ $usuario->name }}</span>
-                                    @if ($usuario->identifier)
-                                        <span class="rounded bg-bg-primary px-1.5 py-0.5 text-xs font-mono text-secondary">#{{ $usuario->identifier }}</span>
-                                    @endif
-                                </span>
-                                <x-dot />
-                                <span class="capitalize">{{ $usuario->role->value }}</span>
-                            </x-slot>
-                            <x-slot name="secondary">
-                                @if ($isStudent)
-                                    RM {{
-                                        $usuario->etecs->first()?->pivot
-                                            ->rm
-                                    }}
-                                @else
-                                    {{ $usuario->email }}
-                                @endif
-                            </x-slot>
-                        </x-card-text>
-                    </label>
+                <x-avatar :name="$usuario->name" class="ml-small" />
 
+                <label
+                    for="user-checkbox{{ $usuario->id }}"
+                    class="flex flex-col justify-center rounded-regular p-regular"
                     @unless ($isCoordinator)
-                        <a
-                            href="{{ route('users.edit', $usuario) }}"
-                            class="group/tooltip relative flex items-center justify-center rounded-regular font-semibold text-border uppercase group-hover:text-accent hover:bg-bg-secondary-hover"
-                        >
-                            <span class="flex size-16 items-center justify-center">
-                                <x-lucide-square-pen class="size-5" />
-                                <x-tooltip> Editar </x-tooltip>
-                            </span>
-                        </a>
-                        @if ($isStudent)
-                            <button
-                                type="button"
-                                class="group/tooltip relative flex items-center justify-center rounded-regular font-semibold text-border uppercase group-hover:text-accent hover:bg-bg-secondary-hover"
-                                @click="userToAdd = {{ $usuario->id }}; userNameToAdd = @js($usuario->name); userRoleToAdd = @js($usuario->role->value); addModal = true"
-                            >
-                                <span class="flex size-16 items-center justify-center">
-                                    <x-lucide-book-plus class="size-5" />
-                                    <x-tooltip> Adicionar à Turma </x-tooltip>
-                                </span>
-                            </button>
-                        @else
-                            <span aria-hidden="true"></span>
-                        @endif
-                        <button
-                            type="button"
-                            class="group/tooltip relative flex items-center justify-center rounded-regular font-semibold text-border uppercase group-hover:text-danger hover:bg-bg-secondary-hover"
-                            @click="userToDelete = {{ $usuario->id }}; userNameToDelete = @js($usuario->name); userRoleToDelete = @js($usuario->role->value); deleteModal = true"
-                        >
-                            <span class="flex size-16 items-center justify-center">
-                                <x-lucide-trash-2 class="size-5" />
-                                <x-tooltip> Excluir </x-tooltip>
-                            </span>
-                        </button>
+                        :class="selectionMode && 'hover:cursor-pointer hover:bg-bg-secondary-hover'"
                     @endunless
-                </div>
-            </div>
-        @empty
-            <div class="col-span-full flex items-center gap-regular p-regular">
-                <p class="text-secondary">Nenhum usuário encontrado.</p>
-            </div>
-        @endforelse
-    </div>
-</div>
+                >
+                    <span class="font-medium">
+                        <x-class-content.person :user="$usuario" />
+                        <x-dot />
+                        <span class="capitalize">{{ $usuario->role->value }}</span>
+                    </span>
+                    <x-secondary-text>{{ $detail($usuario) }}</x-secondary-text>
+                </label>
+
+                <x-slot name="actions">
+                    @unless ($isCoordinator)
+                        <x-class-content.icon-action
+                            :href="route('users.edit', $usuario)"
+                            icon="square-pen"
+                            label="Editar"
+                        />
+
+                        @if ($isStudent)
+                            <x-class-content.icon-action
+                                icon="book-plus"
+                                label="Adicionar à Turma"
+                                data-id="{{ $usuario->id }}"
+                                data-name="{{ $usuario->name }}"
+                                data-role="{{ $usuario->role->value }}"
+                                x-on:click="
+                                    userToAdd = Number($el.dataset.id);
+                                    userNameToAdd = $el.dataset.name;
+                                    userRoleToAdd = $el.dataset.role;
+                                    addModal = true;
+                                "
+                            />
+                        @else
+                            {{-- mantém o alinhamento dos ícones --}}
+                            <span class="size-16" aria-hidden="true"></span>
+                        @endif
+
+                        <x-class-content.delete-button
+                            :action="route('users.destroy', $usuario)"
+                            :name="$usuario->name"
+                            label="Excluir"
+                        />
+                    @endunless
+                </x-slot>
+            </x-class-content.list-row>
+        @endforeach
+    </x-class-content.list>
+</x-class-content.section>
