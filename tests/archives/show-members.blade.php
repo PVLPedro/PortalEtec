@@ -142,8 +142,8 @@
                         class=""
                         x-bind:class="
                             selectionMode
-                                ? 'bg-accent text-text-white hover:bg-accent-hover'
-                                : 'bg-bg-primary text-text hover:bg-bg-primary-hover'
+                                ? 'border-accent-hover bg-accent text-text-white hover:bg-accent-hover'
+                                : 'border-border bg-bg-primary text-text hover:bg-bg-primary-hover'
                         "
                         @click="
                             selectionMode = !selectionMode;

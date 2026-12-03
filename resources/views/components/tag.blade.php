@@ -2,7 +2,7 @@
     {{
         $attributes->merge([
             'class' =>
-                'inline-flex items-center rounded-small bg-border-hover font-medium p-smaller text-secondary',
+                'inline-flex items-center rounded-small bg-border-hover font-medium px-smaller text-secondary',
         ])
     }}
 >

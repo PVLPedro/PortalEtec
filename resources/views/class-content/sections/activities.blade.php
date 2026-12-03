@@ -142,11 +142,13 @@
                             }}
                         </x-class-content.detail>
 
-                        @if ($item->side)
-                            <x-class-content.detail label="Lado" icon="users">
+                        <x-class-content.detail label="Lado" icon="users">
+                            @if ($item->side)
                                 {{ $item->side->name }}
-                            </x-class-content.detail>
-                        @endif
+                            @else
+                                Turma inteira
+                            @endif
+                        </x-class-content.detail>
                     </div>
                 </x-slot>
             </x-class-content.list-row>

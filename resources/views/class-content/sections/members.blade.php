@@ -45,9 +45,9 @@
 
             <x-primary-link
                 href="{{ route('users.index') }}"
-                class="group/tooltip relative flex h-full items-center justify-center rounded-small border-2 border-border bg-bg-secondary text-secondary hover:bg-bg-secondary-hover hover:text-text"
+                class="group/tooltip relative border-border bg-bg-primary text-text hover:bg-bg-primary-hover"
             >
-                <x-lucide-users class="size-5" />
+                <x-lucide-users />
                 <x-tooltip>Gerenciar em Usuários</x-tooltip>
             </x-primary-link>
         @endif

@@ -5,19 +5,24 @@
         'comunicados' => ['label' => 'Comunicados', 'icon' => 'message-square-text'],
         'membros' => ['label' => 'Membros', 'icon' => 'users'],
     ];
+    $isStudent = auth()->user()->isStudent();
     $onClassPage = request()->routeIs('school-class.show');
     $currentSection = $onClassPage
         ? (array_key_exists(request('secao'), $classSections)
             ? request('secao')
             : 'disciplinas')
         : null;
+
+    // Fora da página da turma, o aluno usa a turma dele
+    $schoolClass = request()->route('schoolClass') ?? ($isStudent ? auth()->user()->schoolClass : null);
+    $showSections = $schoolClass && ($onClassPage || $isStudent);
 @endphp
 
 <aside
     id="sidebar"
-    x-data="{ current: @js($currentSection) }"
+    x-data="{ current: @js($currentSection), onClassPage: @js($onClassPage) }"
     x-on:section-changed.window="current = $event.detail"
-    class="sticky flex h-full w-54 flex-col gap-larger self-start overflow-auto rounded-large border border-border bg-bg-secondary p-regular text-nowrap text-text transition-[width] duration-300"
+    class="group/sidebar sticky flex h-full w-60 flex-col gap-larger self-start overflow-auto rounded-large border border-border bg-bg-secondary p-regular text-nowrap text-text transition-[width] duration-300"
 >
     <button
         id="toggle-sidebar"
@@ -59,28 +64,33 @@
             </x-nav-link>
         @endif
 
-        @if ($onClassPage)
-            @foreach ($classSections as $slug => $item)
-                <x-nav-link
-                    :href="route('school-class.show', [request()->route('schoolClass'), 'secao' => $slug])"
-                    x-bind:class="current === '{{ $slug }}' ? 'bg-bg-secondary-hover text-accent' : ''"
-                    x-on:click.prevent="$dispatch('set-section', '{{ $slug }}')"
-                >
-                    <x-slot name="icon">
-                        <x-dynamic-component
-                            :component="'lucide-' . $item['icon']"
-                            class="mr-0.5 shrink-0"
-                        />
-                    </x-slot>
-                    <span class="grow"> {{ $item['label'] }} </span>
-                </x-nav-link>
-            @endforeach
+        @if ($showSections)
+            <div
+                class="ml-4 flex w-[calc(100%-1.75rem)] flex-col gap-smaller border-l-2 border-border pl-2 group-data-[collapsed=true]/sidebar:ml-0 group-data-[collapsed=true]/sidebar:w-full group-data-[collapsed=true]/sidebar:border-l-0 group-data-[collapsed=true]/sidebar:pl-0"
+            >
+                @foreach ($classSections as $slug => $item)
+                    <x-nav-link
+                        :href="route('school-class.show', [$schoolClass, 'secao' => $slug])"
+                        class="pl-smaller! group-data-[collapsed=true]/sidebar:pl-regular!"
+                        x-bind:class="current === '{{ $slug }}' ? 'text-accent' : ''"
+                        x-on:click="if (onClassPage) { $event.preventDefault(); $dispatch('set-section', '{{ $slug }}') }"
+                    >
+                        <x-slot name="icon">
+                            <x-dynamic-component
+                                :component="'lucide-' . $item['icon']"
+                                class="mr-0.5 shrink-0"
+                            />
+                        </x-slot>
+                        <span class="grow"> {{ $item['label'] }} </span>
+                    </x-nav-link>
+                @endforeach
+            </div>
         @endif
 
         @if (auth()->user()->role === \App\Enums\Role::Coordenador)
             <x-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')">
                 <x-slot name="icon">
-                    <x-lucide-file-text class="mr-0.5 shrink-0" />
+                    <x-lucide-user-round-group class="mr-0.5 shrink-0" />
                 </x-slot>
                 <span class="grow"> {{ __('layout.sidebar.users') }} </span>
             </x-nav-link>
@@ -92,7 +102,7 @@
                 <x-slot name="icon">
                     <x-lucide-user-plus class="shrink-0"></x-lucide-user-plus>
                 </x-slot>
-                <span class="grow"> Cadastrar Alunos </span>
+                <span class="grow"> Alunos </span>
             </x-nav-link>
 
             <x-nav-link
@@ -102,7 +112,7 @@
                 <x-slot name="icon">
                     <x-lucide-key-round class="shrink-0" />
                 </x-slot>
-                <span class="grow"> Códigos Coordenador </span>
+                <span class="grow"> Códigos </span>
             </x-nav-link>
         @endif
     </div>
@@ -111,48 +121,39 @@
 @push ('scripts')
     <script>
         $(function () {
+            const $sidebar = $('#sidebar');
+
+            function getMode() {
+                return localStorage.getItem('sidebar') === 'hidden' ? 'hidden' : 'show';
+            }
+
+            function updateSidebar() {
+                if ($sidebar.length === 0) return;
+
+                const collapsed = getMode() === 'hidden';
+
+                $sidebar
+                    .toggleClass('w-60', !collapsed)
+                    .toggleClass('w-18.5', collapsed)
+                    .attr('data-collapsed', collapsed ? 'true' : 'false');
+            }
+
+            function toggleSidebar() {
+                localStorage.setItem('sidebar', getMode() === 'show' ? 'hidden' : 'show');
+                updateSidebar();
+            }
+
             updateSidebar();
 
             $('#toggle-sidebar').on('click', toggleSidebar);
 
             $(document).on('keydown', function (event) {
+                if ($(event.target).is('input, textarea, select, [contenteditable]')) return;
+
                 if (event.shiftKey && event.key.toLowerCase() === 's') {
                     toggleSidebar();
                 }
             });
-
-            function toggleSidebar() {
-                let currentSidebar = localStorage.getItem('sidebar');
-
-                switch (currentSidebar) {
-                    case 'show':
-                        localStorage.setItem('sidebar', 'hidden');
-                        break;
-                    case 'hidden':
-                        localStorage.setItem('sidebar', 'show');
-                        break;
-                    default:
-                        localStorage.setItem('sidebar', 'show');
-                        break;
-                }
-
-                updateSidebar();
-            }
-
-            function updateSidebar() {
-                const $sidebar = $('#sidebar');
-
-                if ($sidebar.length === 0) return;
-
-                let mode = localStorage.getItem('sidebar');
-
-                if (mode == 'show') {
-                    $sidebar.addClass('w-54').removeClass('w-18.5');
-                }
-                if (mode == 'hidden') {
-                    $sidebar.removeClass('w-54').addClass('w-18.5');
-                }
-            }
         });
     </script>
 @endpush

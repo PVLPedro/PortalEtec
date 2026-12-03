@@ -1,6 +1,7 @@
-@props(['id', 'items' => []])
+@props(['id', 'items' => [], 'open' => null])
 
 {{-- $items: um texto pesquisável por linha, na ordem em que as linhas são renderizadas --}}
+{{-- $open: índice da linha que já abre expandida (e a página dela); null = nenhuma --}}
 @php
     $searchIndex = collect($items)
         ->values()
@@ -11,7 +12,14 @@
 <div
     x-show="section == '{{ $id }}'"
     x-cloak
-    x-init="$watch('search', () => { currentPage = 1; expanded = null })"
+    x-init="
+        $watch('search', () => { currentPage = 1; expanded = null });
+        @if ($open !== null)
+            {{-- deep link (ex.: ?comunicado=ID): abre a página e a linha pedidas --}}
+            currentPage = {{ intdiv((int) $open, 10) + 1 }};
+            expanded = {{ (int) $open }};
+        @endif
+    "
     x-data="{
         perPage: 10,
         currentPage: 1,

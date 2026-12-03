@@ -62,11 +62,7 @@
                         </select>
                         <x-input-error :messages="$errors->get('school_class_id')" class="mt-2" />
 
-                        <x-input-label
-                            for="email"
-                            value="E-mail institucional"
-                            class="mt-4"
-                        />
+                        <x-input-label for="email" value="E-mail institucional" class="mt-4" />
                         <x-text-input
                             id="email"
                             type="email"
@@ -111,7 +107,7 @@
                     @endif
 
                     <x-input-label for="new_password" value="Nova senha (opcional)" class="mt-4" />
-                    <x-text-input
+                    <x-password-input
                         id="new_password"
                         name="password"
                         type="password"
@@ -120,8 +116,12 @@
                     />
                     <x-input-error :messages="$errors->get('password')" class="mt-2" />
 
-                    <x-input-label for="new_password_confirmation" value="Confirmar nova senha" class="mt-4" />
-                    <x-text-input
+                    <x-input-label
+                        for="new_password_confirmation"
+                        value="Confirmar nova senha"
+                        class="mt-4"
+                    />
+                    <x-password-input
                         id="new_password_confirmation"
                         name="password_confirmation"
                         type="password"
@@ -152,7 +152,7 @@
                             for="delete_password"
                             value="__('users.edit.label.delete_password')"
                         />
-                        <x-text-input
+                        <x-password-input
                             id="delete_password"
                             name="password"
                             type="password"

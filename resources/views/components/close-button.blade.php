@@ -1,9 +1,9 @@
 @props (['modal'])
 
-<span
+<x-primary-button
     id="close-button"
-    class="keep-auto absolute top-large right-large flex items-center justify-center rounded-small bg-bg-primary p-smaller hover:bg-bg-primary-hover"
+    class="keep-auto absolute top-large right-large border-border bg-bg-primary hover:bg-bg-primary-hover"
     {{ $attributes }}
 >
     <x-lucide-x />
-</span>
+</x-primary-button>

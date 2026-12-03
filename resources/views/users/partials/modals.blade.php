@@ -138,7 +138,7 @@
             Confirme sua senha para excluir
             <span x-text="selected.length"></span> usuário(s) selecionado(s):
         </label>
-        <input
+        <x-password-input
             id="bulk-password"
             type="password"
             name="password"
@@ -187,7 +187,7 @@
             <span x-text="userNameToDelete" class="capitalize"></span>
         </label>
 
-        <input
+        <x-password-input
             id="bulk_password_2"
             type="password"
             name="password"
@@ -198,7 +198,7 @@
         <div class="flex justify-between">
             <x-primary-button
                 type="button"
-                class="bg-bg-primary text-text hover:bg-bg-primary-hover"
+                class="border-border bg-bg-primary text-text hover:bg-bg-primary-hover"
                 @click="deleteModal = false"
             >
                 <x-lucide-x />

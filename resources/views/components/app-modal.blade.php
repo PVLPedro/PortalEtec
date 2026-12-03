@@ -17,7 +17,7 @@
             <x-close-button x-on:click="open = false" />
 
             @if ($title)
-                <h3 class="py-smaller text-center font-semibold">{{ $title }}</h3>
+                <x-form-modal-title>{{ $title }}</x-form-modal-title>
             @endif
 
             {{ $slot }}

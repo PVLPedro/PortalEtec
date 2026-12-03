@@ -1,38 +1,57 @@
-@props (['title', 'icon', 'searchId', 'placeholder', 'create' => null])
+@props ([
+    'title',
+    'icon',
+    'searchId',
+    'placeholder',
+    'create' => null,
+    'clear' => true,
+    'model' => 'search' // Opcional: permite mudar o x-model pai se precisar
+])
 
-{{--
-    Título + busca + controles extras (slot) + botão de criar.
-    $create: ['href' => ..., 'label' => ..., 'icon' => ...] ou null para esconder o botão.
---}}
 <div class="flex items-center gap-regular">
     <h2 class="flex-1 text-lg font-semibold">{{ $title }}</h2>
 </div>
+
 <div class="flex items-center gap-regular">
-    <div
-        class="flex flex-1 items-center justify-start gap-small rounded-small border-2 border-border bg-bg-secondary p-small text-base text-text"
-    >
-        <label for="{{ $searchId }}">
-            <x-dynamic-component :component="'lucide-' . $icon" />
-        </label>
-        <input
+    <div class="flex-1">
+        <label for="{{ $searchId }}" class="sr-only">{{ $placeholder }}</label>
+
+        <x-text-input
             id="{{ $searchId }}"
             type="text"
             placeholder="{{ $placeholder }}"
-            class="flex-1 border-b-2 border-b-transparent text-text outline-0 placeholder:text-secondary focus:border-b-(--color-school-class)"
-            x-model="search"
+            x-model="{{ $model }}"
             @keydown.enter.prevent
-        />
+        >
+            <x-slot name="icon">
+                <x-dynamic-component :component="'lucide-' . $icon" />
+            </x-slot>
+
+            @if ($clear)
+                <x-slot
+                    name="clear"
+                    type="button"
+                    x-show="{{ $model }}.length > 0"
+                    x-cloak
+                    @click="{{ $model }} = ''; $nextTick(() => document.getElementById('{{ $searchId }}').focus())"
+                >
+                    <x-lucide-x />
+                </x-slot>
+            @endif
+        </x-text-input>
     </div>
 
-    {{ $slot }}
+    <div class="flex shrink-0 items-center gap-regular">
+        {{ $slot }}
 
-    @if ($create)
-        <x-primary-link
-            :href="$create['href']"
-            class="border-2 border-accent-hover bg-accent text-text-white hover:bg-accent-hover"
-        >
-            <x-dynamic-component :component="'lucide-' . $create['icon']" />
-            <span>{{ $create['label'] }}</span>
-        </x-primary-link>
-    @endif
+        @if ($create)
+            <x-primary-link
+                :href="$create['href']"
+                class="shrink-0 border-2 border-accent-hover bg-accent text-text-white hover:bg-accent-hover"
+            >
+                <x-dynamic-component :component="'lucide-' . $create['icon']" />
+                <span>{{ $create['label'] }}</span>
+            </x-primary-link>
+        @endif
+    </div>
 </div>

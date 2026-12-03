@@ -1,11 +1,15 @@
 <x-auth-card>
-    <p class="text-center text-sm text-secondary">
+    <x-form-link href="{{ url('/') }}">
+        <x-lucide-chevron-left />
+        Voltar para o início
+    </x-form-link>
+    <x-form-text class="text-center">
         {{
             __(
                 'auth.forgot_password.description',
             )
         }}
-    </p>
+    </x-form-text>
 
     <form
         method="POST"

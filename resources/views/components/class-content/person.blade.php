@@ -4,7 +4,7 @@
 @if ($user)
     {{ $user->name }}
     @if (!empty($user->identifier))
-        <x-tag class="text-sm">#{{ $user->identifier }}</x-tag>
+        <x-tag class="py-0 text-sm">#{{ $user->identifier }}</x-tag>
     @endif
 @else
     {{ $fallback }}

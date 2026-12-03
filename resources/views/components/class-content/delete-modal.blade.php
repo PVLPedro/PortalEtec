@@ -3,7 +3,11 @@
     Precisa das variáveis Alpine: confirmContentDelete, contentDeleteAction, contentDeleteName.
     Os botões <x-class-content.delete-button> preenchem essas variáveis.
 --}}
-<x-backdrop x-show="confirmContentDelete" x-cloak @keydown.escape.window="confirmContentDelete = false">
+<x-backdrop
+    x-show="confirmContentDelete"
+    x-cloak
+    @keydown.escape.window="confirmContentDelete = false"
+>
     <x-form-modal
         method="POST"
         x-bind:action="contentDeleteAction"
@@ -14,14 +18,16 @@
 
         <x-close-button @click="confirmContentDelete = false" />
 
-        <h3 class="py-smaller text-center font-semibold">Exclusão</h3>
+        <x-form-modal-title>Exclusão</x-form-modal-title>
 
-        <label for="content-delete-password" class="text-sm font-medium text-secondary">
-            Confirme sua senha para excluir
-            <span x-text="contentDeleteName" class="font-semibold"></span>
+        <label for="content-delete-password">
+            <x-form-info>
+                Confirme sua senha para excluir
+                <span x-text="contentDeleteName" class="font-semibold"></span>
+            </x-form-info>
         </label>
 
-        <input
+        <x-password-input
             id="content-delete-password"
             type="password"
             name="password"
@@ -34,7 +40,7 @@
             <x-primary-button
                 type="button"
                 @click="confirmContentDelete = false"
-                class="bg-bg-primary text-text hover:bg-bg-primary-hover"
+                class="border-border bg-bg-primary text-text hover:bg-bg-primary-hover"
             >
                 <x-lucide-x />
                 Cancelar

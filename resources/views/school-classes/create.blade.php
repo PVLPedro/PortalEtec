@@ -7,11 +7,51 @@
     </style>
     <div
         x-data="{
-            course: 'Curso',
-            grade: 'Grade',
-            shift: 'Turno',
+            course: '',
+            courseName: '',
+            grade: '',
+            shift: '',
             colorCode: 'accent',
-            iconCode: 'graduation-cap',
+            detail(e) {
+                return e.detail && typeof e.detail === 'object' ? e.detail : {};
+            },
+            props(e) {
+                let p = this.detail(e).customProperties;
+                if (typeof p === 'string') {
+                    try {
+                        p = JSON.parse(p);
+                    } catch (err) {
+                        p = {};
+                    }
+                }
+                return p || {};
+            },
+            label(e) {
+                const d = this.detail(e);
+                return d.value ? String(d.label).trim() : '';
+            },
+            setCourse(e) {
+                const p = this.props(e);
+                this.course = this.detail(e).value ? (p.initialism ?? this.label(e)) : '';
+                this.courseName = this.detail(e).value ? (p.name ?? '') : '';
+            },
+            setGrade(e) {
+                this.grade = this.label(e);
+            },
+            setShift(e) {
+                this.shift = this.label(e);
+            },
+            setColor(e) {
+                this.colorCode = this.detail(e).value
+                    ? (this.props(e).colorCode ?? 'accent')
+                    : 'accent';
+            },
+            get previewName() {
+                return (
+                    [this.grade, this.course, this.shift].filter(Boolean).join(' ') ||
+                    'Nome da turma'
+                );
+            },
         }"
         class="grid grid-cols-1 gap-large *:w-full"
     >
@@ -25,13 +65,24 @@
                 <p class="text-sm text-secondary">Assim aparecerá a Turma para os Membros</p>
             </span>
             <div
-                class="flex size-16 items-center justify-center rounded-small bg-(--color-school-class-bg) p-regular text-(--color-school-class)"
+                class="flex size-16 items-center justify-center rounded-small p-regular transition-colors"
+                x-bind:style="{
+                    backgroundColor: 'var(--color-' + colorCode + '-bg)',
+                    color: 'var(--color-' + colorCode + ')',
+                }"
             >
                 <x-dynamic-component :component="'lucide-graduation-cap'" class="size-8" />
             </div>
-            <div class="flex items-center justify-between">
-                <span class="" :text="grade + course + shift"></span>
-            </div>
+            <span class="flex flex-col items-start justify-center gap-small">
+                <x-card-text>
+                    <x-slot name="primary">
+                        <span x-text="previewName"></span>
+                    </x-slot>
+                    <x-slot name="secondary">
+                        <span x-text="courseName || 'Selecione um curso'"></span>
+                    </x-slot>
+                </x-card-text>
+            </span>
         </x-card>
         <x-card class="">
             <form
@@ -63,51 +114,51 @@
                     <h3 class="col-span-full text-base font-semibold">Opções Gerais</h3>
                     <div>
                         <x-input-label for="course_id" value="Curso" />
-                        <select
+                        <x-class-content.select
                             id="course_id"
                             name="course_id"
-                            required
-                            class="block w-full rounded-md border-gray-300"
+                            placeholder="Selecione um curso"
+                            x-on:change="setCourse($event)"
                         >
-                            <option value="">Selecione um curso</option>
                             @foreach ($courses as $course)
-                                <option value="{{ $course->id }}">
+                                <option
+                                    value="{{ $course->id }}"
+                                    data-custom-properties="{{ json_encode(['initialism' => $course->initialism, 'name' => $course->name]) }}"
+                                >
                                     {{ $course->name }} ({{ $course->initialism }})
                                 </option>
                             @endforeach
-                        </select>
+                        </x-class-content.select>
                         <x-input-error :messages="$errors->get('course_id')" class="" />
                     </div>
 
                     <div>
                         <x-input-label for="grade_id" value="Série" class="" />
-                        <select
+                        <x-class-content.select
                             id="grade_id"
                             name="grade_id"
-                            required
-                            class="block w-full rounded-md border-gray-300"
+                            placeholder="Selecione uma série"
+                            x-on:change="setGrade($event)"
                         >
-                            <option value="">Selecione uma série</option>
                             @foreach ($grades as $grade)
                                 <option value="{{ $grade->id }}">{{ $grade->name }}</option>
                             @endforeach
-                        </select>
+                        </x-class-content.select>
                         <x-input-error :messages="$errors->get('grade_id')" class="" />
                     </div>
 
                     <div>
                         <x-input-label for="shift_id" value="Turno" class="" />
-                        <select
+                        <x-class-content.select
                             id="shift_id"
                             name="shift_id"
-                            required
-                            class="block w-full rounded-md border-gray-300"
+                            placeholder="Selecione um turno"
+                            x-on:change="setShift($event)"
                         >
-                            <option value="">Selecione um turno</option>
                             @foreach ($shifts as $shift)
                                 <option value="{{ $shift->id }}">{{ $shift->name }}</option>
                             @endforeach
-                        </select>
+                        </x-class-content.select>
                         <x-input-error :messages="$errors->get('shift_id')" class="" />
                     </div>
                 </div>
@@ -115,13 +166,13 @@
                     <h3 class="col-span-full text-base font-semibold">Personalização</h3>
                     <div>
                         <x-input-label for="color_id" value="Cor" class="" />
-                        <select
+                        <x-class-content.select
                             id="color_id"
                             name="color_id"
-                            required
-                            class="block w-full rounded-md border-gray-300"
+                            placeholder="Selecione uma cor"
+                            x-on:change="setColor($event)"
+                            swatch
                         >
-                            <option value="">Selecione uma cor</option>
                             @foreach ($colors as $color)
                                 <option
                                     value="{{ $color->id }}"
@@ -130,7 +181,7 @@
                                     {{ $color->name }}
                                 </option>
                             @endforeach
-                        </select>
+                        </x-class-content.select>
                         <x-input-error :messages="$errors->get('color_id')" class="" />
                     </div>
 
@@ -158,72 +209,4 @@
             </form>
         </x-card>
     </div>
-
-    @push ('scripts')
-        <script>
-            $(function () {
-                // Monta os templates de "choice" (opção na lista) e "item" (opção selecionada)
-                // de forma idêntica, exceto pelo HTML extra injetado antes do label
-                // (decorateFn). Evita repetir esse bloco grande de HTML pra cada select customizado.
-                function makeDecoratedTemplates(template, itemSelectText, decorateFn) {
-                    return {
-                        choice: ({ classNames }, data) =>
-                            template(`
-                        <div class="${classNames.item} ${classNames.itemChoice} ${data.disabled ? classNames.itemDisabled : classNames.itemSelectable}"
-                             data-select-text="${itemSelectText}"
-                             data-choice
-                             ${data.disabled ? 'data-choice-disabled aria-disabled="true"' : 'data-choice-selectable'}
-                             data-id="${data.id}"
-                             data-value="${data.value}"
-                             role="option">
-                            ${decorateFn(data)}${data.label}
-                        </div>
-                    `),
-                        item: ({ classNames }, data) =>
-                            template(`
-                        <div class="${classNames.item} ${data.highlighted ? classNames.highlightedState : classNames.itemSelectable} ${data.placeholder ? classNames.placeholder : ''}"
-                             data-item
-                             data-id="${data.id}"
-                             data-value="${data.value}"
-                             ${data.active ? 'aria-selected="true"' : ''}
-                             ${data.disabled ? 'aria-disabled="true"' : ''}>
-                            ${decorateFn(data)}${data.label}
-                        </div>
-                    `),
-                    };
-                }
-
-                // Selects "simples", sem template customizado
-                const plainSelectIds = ['course_id', 'grade_id', 'shift_id'];
-
-                plainSelectIds.forEach((id) => {
-                    new Choices($('#' + id).get(0), {
-                        searchEnabled: true,
-                        itemSelectText: '',
-                        shouldSort: false,
-                        placeholder: true,
-                    });
-                });
-
-                // Select de Cor, com swatch renderizado ao lado do nome
-                new Choices($('#color_id').get(0), {
-                    searchEnabled: true,
-                    itemSelectText: '',
-                    shouldSort: false,
-                    placeholder: true,
-                    allowHTML: true,
-                    callbackOnCreateTemplates: function (template) {
-                        const swatch = (data) => {
-                            const code =
-                                (data.customProperties && data.customProperties.colorCode) || null;
-                            const bg = code ? `var(--color-${code})` : '#ccc';
-                            return `<span class="choices__color-swatch" style="background-color: ${bg}"></span>`;
-                        };
-
-                        return makeDecoratedTemplates(template, this.config.itemSelectText, swatch);
-                    },
-                });
-            });
-        </script>
-    @endpush
 </x-app-layout>

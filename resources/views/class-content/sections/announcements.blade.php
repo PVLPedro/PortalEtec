@@ -9,9 +9,18 @@
     $search = $announcements->map(
         fn ($item) => implode(' ', [$item->title, $item->body, $item->author?->name]),
     );
+
+    // ?comunicado=ID (vindo do dashboard): abre direto o comunicado, na página dele
+    $openIndex = request()->filled('comunicado')
+        ? $announcements->values()->search(fn ($item) => (int) $item->id === request()->integer('comunicado'))
+        : false;
 @endphp
 
-<x-class-content.section id="announcementsSection" :items="$search">
+<x-class-content.section
+    id="announcementsSection"
+    :items="$search"
+    :open="$openIndex === false ? null : $openIndex"
+>
     <x-class-content.toolbar
         title="Comunicados da Turma"
         icon="search"

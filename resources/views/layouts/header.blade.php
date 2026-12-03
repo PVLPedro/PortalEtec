@@ -9,12 +9,16 @@
         <x-theme />
         <x-dropdown>
             <x-slot name="trigger">
-                <x-lucide-user class="size-8" />
-                <button class="">
-                    <div class="flex items-center gap-1.5">
-                        <span>{{ Auth::user()->name }}</span>
+                <button
+                    type="button"
+                    class="flex items-center gap-regular rounded-regular text-start"
+                >
+                    <x-avatar :name="Auth::user()->name" />
+
+                    <div class="flex items-start gap-regular leading-tight">
+                        <span class="font-semibold">{{ Auth::user()->name }}</span>
                         @if (Auth::user()->identifier)
-                            <span class="rounded bg-bg-primary px-1.5 py-0.5 text-xs font-mono text-secondary">#{{ Auth::user()->identifier }}</span>
+                            <x-tag> #{{ Auth::user()->identifier }} </x-tag>
                         @endif
                     </div>
                 </button>

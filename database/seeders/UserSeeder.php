@@ -45,7 +45,9 @@ class UserSeeder extends Seeder
             // o que duplicaria o usuário na próxima execução.
             DB::transaction(function () use ($data, $identifiers, $etec) {
                 $identifier = $data['email']
-                    ? $identifiers->generateIdentifier($identifiers->extractFirstName($data['name']))
+                    ? $identifiers->generateIdentifier(
+                        $identifiers->extractFirstName($data['name']),
+                    )
                     : null;
 
                 $user = User::unguarded(
@@ -72,16 +74,23 @@ class UserSeeder extends Seeder
             });
         }
 
-        $siles = $this->verifiedUser($identifiers, 'siles@cps.sp.gov.br', 'password4', Role::Professor);
+        $siles = $this->verifiedUser(
+            $identifiers,
+            'siles@cps.sp.gov.br',
+            'password4',
+            Role::Professor,
+        );
         $siles->etecs()->syncWithoutDetaching([$etec->id => ['role' => Role::Professor->value]]);
         $siles->teacher()->firstOrCreate([]);
 
-        if (! User::where('email', 'eliana@cps.sp.gov.br')->exists()) {
+        if (!User::where('email', 'eliana@cps.sp.gov.br')->exists()) {
             DB::transaction(function () use ($identifiers, $etec) {
                 $eliana = User::unguarded(
                     fn() => User::create([
                         'name' => 'ELIANA',
-                        'identifier' => $identifiers->generateIdentifier($identifiers->extractFirstName('ELIANA')),
+                        'identifier' => $identifiers->generateIdentifier(
+                            $identifiers->extractFirstName('ELIANA'),
+                        ),
                         'email' => 'eliana@cps.sp.gov.br',
                         'email_verified_at' => null,
                         'password' => 'password',
@@ -99,7 +108,7 @@ class UserSeeder extends Seeder
         }
 
         $coordinators = [
-            ['email' => 'portaletec.sp@gmail.com', 'password' => 'PortalEtec@2026#Admin', 'first_access_status' => 'email_pendente'],
+            ['email' => 'portaletec.sp@gmail.com', 'password' => 'PortalEtec@2026#Admin'],
             ['email' => 'davi@cps.sp.gov.br', 'password' => 'password3'],
             ['email' => 'afonso@cps.sp.gov.br', 'password' => 'password3'],
             ['email' => 'furigo@cps.sp.gov.br', 'password' => 'password67'],
@@ -114,7 +123,9 @@ class UserSeeder extends Seeder
                 $data['first_access_status'] ?? 'concluido', // Repassa o status ou usa 'concluido'
             );
 
-            $user->etecs()->syncWithoutDetaching([$etec->id => ['role' => Role::Coordenador->value]]);
+            $user
+                ->etecs()
+                ->syncWithoutDetaching([$etec->id => ['role' => Role::Coordenador->value]]);
             $user->coordinator()->firstOrCreate([]);
         }
     }

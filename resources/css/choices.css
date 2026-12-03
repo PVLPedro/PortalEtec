@@ -6,6 +6,7 @@
 }
 
 .choices .choices__inner {
+    flex-shrink: 0;
     min-height: 0;
     border: 2px solid var(--color-border);
     border-radius: var(--radius-small);
@@ -116,7 +117,7 @@
     height: 24px;
     margin-right: 6px;
     border-radius: var(--radius-small);
-    border: 1px solid var(--color-border);
+    border: 2px solid var(--color-border);
     vertical-align: middle;
     flex-shrink: 0;
 }
@@ -141,7 +142,7 @@
     align-items: center;
     gap: var(--spacing-small);
     margin-right: 0;
-    border: 1px solid var(--color-accent);
+    border: 2px solid var(--color-accent);
     border-radius: var(--radius-small);
     background-color: var(--color-accent-bg);
     padding: var(--spacing-small);

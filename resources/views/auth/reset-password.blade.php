@@ -1,32 +1,15 @@
 <x-auth-card>
     <form
         method="POST"
-        action="{{ route('password.store') }}"
+        action="{{ route('password.update') }}"
         class="flex w-full flex-col gap-large"
     >
         @csrf
 
+        <x-form-text> Agora crie uma nova senha e guarde-a para não esquecer. </x-form-text>
+
         <!-- Password Reset Token -->
         <input type="hidden" name="token" value="{{ $request->route('token') }}" />
-
-        <div>
-            <x-input-label for="email" :value="__('auth.reset_password.label.email')" />
-            <x-text-input
-                id="email"
-                type="email"
-                name="email"
-                :value="old('email', $request->email)"
-                :placeholder="__('auth.placeholder.email')"
-                required
-                autofocus
-                autocomplete="username"
-            >
-                <x-slot name="icon">
-                    <x-lucide-mail class="shrink-0" />
-                </x-slot>
-            </x-text-input>
-            <x-input-error :messages="$errors->get('email')" />
-        </div>
 
         <div>
             <x-input-label for="password" :value="__('auth.reset_password.label.password')" />
